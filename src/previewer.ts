@@ -3,11 +3,10 @@ import path from "node:path";
 import * as vscode from "vscode";
 import { choosePage } from "./choosePage";
 import { publishPage } from "./pageFile";
-import { PAGE_KEYS, pageSettings } from "./settings";
+import { PAGE_KEYS, pageSettings, SECTION } from "./settings";
 import { pageTexts } from "./texts";
 
 const TINYMIST = "myriad-dreamin.tinymist";
-const SECTION = "typstPreviewPlus";
 
 export interface Previewer {
   compatibleTinymistVersion: "*";

@@ -98,7 +98,7 @@
           "type": "string",
           "default": "",
           "order": 3,
-          "description": "Optional. The preview only opens when the first line of the file contains this text. Empty means any first line."
+          "description": "Optional. The preview only opens when the first line of the file starts with this text. Empty means any first line."
         },
         "typstPreviewPlus.bar": {
           "type": "string",
@@ -177,6 +177,7 @@
     "check": "npm run typecheck && npm run lint",
     "test:unit": "vitest run",
     "test:page": "npm run build && playwright test",
+    "test:vscode": "npm run build && node test/vscode/run.mts",
     "package": "vsce package"
   },
   "devDependencies": {
@@ -184,6 +185,7 @@
     "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
     "@types/vscode": "^1.97.0",
+    "@vscode/test-electron": "^4.0.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",

@@ -1,4 +1,7 @@
-/** Settings the preview page needs. Pure: must not import `vscode`. */
+/** The settings of this extension, the only place with their names. Pure: must not import `vscode`. */
+
+/** Section of the settings; every key below stands behind it. */
+export const SECTION = "typstPreviewPlus";
 
 export type Bar = "onMovement" | "always" | "off";
 export type Fit = "auto" | "page" | "width";
@@ -46,5 +49,27 @@ export function pageSettings(get: (key: string) => unknown): PageSettings {
     jump: oneOf(get("jump"), ["ctrlClick", "click", "off"], DEFAULTS.jump),
     magnifier: typeof magnifier === "boolean" ? magnifier : DEFAULTS.magnifier,
     magnifierZoom: zoom(get("magnifierZoom")),
+  };
+}
+
+export type OpenMode = "off" | "all" | "pattern";
+
+/** When the preview opens by itself. */
+export interface OpenSettings {
+  mode: OpenMode;
+  /** With `pattern`: base names of the files. */
+  files: readonly string[];
+  /** With `pattern`: what the first line starts with; empty for any first line. */
+  firstLine: string;
+}
+
+/** Builds the settings for automatic opening; `get` as in `pageSettings`. */
+export function openSettings(get: (key: string) => unknown): OpenSettings {
+  const files = get("openPattern.files");
+  const firstLine = get("openPattern.firstLine");
+  return {
+    mode: oneOf(get("openAutomatically"), ["off", "all", "pattern"], "off"),
+    files: Array.isArray(files) ? files.filter((name) => typeof name === "string") : ["main.typ"],
+    firstLine: typeof firstLine === "string" ? firstLine : "",
   };
 }
