@@ -1,5 +1,5 @@
 {
-  "extension.description": "Eine bessere Vorschauseite für Tinymist: Lesemodus, Zoom und Seitenleiste, Lupe und Strg+Klick zum Quelltext.",
+  "extension.description": "Eine bessere Vorschauseite für Tinymist: Lesemodus, Leiste mit Seitenzahl und Zoom, Lupe und Strg+Klick zum Quelltext.",
   "command.read.title": "Lesemodus (Vorschau im Vollbild)",
   "command.stopReading.title": "Lesemodus beenden",
   "configuration.title": "Typst Preview Plus",
