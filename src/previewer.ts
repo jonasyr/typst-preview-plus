@@ -45,9 +45,9 @@ async function ourFile(context: vscode.ExtensionContext, name: string): Promise<
   }
 }
 
-const PROBLEMS = {
-  changed: "Tinymist has changed its preview page; an update of Typst Preview Plus may help.",
-  missingFile: "a file of Typst Preview Plus is missing; please reinstall the extension.",
+const PROBLEMS: Record<"changed" | "missingFile", () => string> = {
+  changed: () => vscode.l10n.t("Tinymist has changed its preview page; an update of Typst Preview Plus may help."),
+  missingFile: () => vscode.l10n.t("a file of Typst Preview Plus is missing; please reinstall the extension."),
 };
 
 /** Our page, or Tinymist's own with a warning if ours cannot be built, so that the preview always opens. */
@@ -60,7 +60,7 @@ async function buildHtml(context: vscode.ExtensionContext): Promise<string> {
   }));
   if (problem) {
     void vscode.window.showWarningMessage(
-      `The Typst preview works, but without the additions of Typst Preview Plus: ${PROBLEMS[problem]}`,
+      vscode.l10n.t("The Typst preview works, but without the additions of Typst Preview Plus: {0}", PROBLEMS[problem]()),
     );
   }
   return page;
@@ -86,9 +86,9 @@ export function createPreviewer(context: vscode.ExtensionContext): () => Promise
 /** Tinymist keeps the page it was given, so these settings need a window reload. */
 export async function offerReload(event: vscode.ConfigurationChangeEvent): Promise<void> {
   if (!PAGE_KEYS.some((key) => event.affectsConfiguration(`${SECTION}.${key}`))) return;
-  const reload = "Reload Window";
+  const reload = vscode.l10n.t("Reload Window");
   const answer = await vscode.window.showInformationMessage(
-    "The preview setting applies after the window is reloaded.",
+    vscode.l10n.t("The preview setting applies after the window is reloaded."),
     reload,
   );
   if (answer === reload) await vscode.commands.executeCommand("workbench.action.reloadWindow");

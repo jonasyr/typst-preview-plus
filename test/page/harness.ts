@@ -6,7 +6,7 @@ import path from "node:path";
 import { test as base, expect, type Page } from "@playwright/test";
 import { buildPage } from "../../src/pageBuilder";
 import { pageSettings, type PageSettings } from "../../src/settings";
-import { pageTexts } from "../../src/texts";
+import type { TextKey } from "../../src/textKeys";
 
 const ROOT = path.resolve(__dirname, "../..");
 
@@ -15,7 +15,21 @@ export const WINDOWS = [
   { width: 1600, height: 870 },
 ] as const;
 
-const TEXTS = pageTexts();
+/**
+ * The English texts with Ctrl. A copy of src/texts.ts, which imports `vscode` and so cannot load in Node;
+ * change both when a text changes.
+ */
+const TEXTS: Record<TextKey, string> = {
+  page: "Page (the arrow keys turn pages while the whole page is shown)",
+  smaller: "Smaller (Ctrl+mouse wheel)",
+  larger: "Larger (Ctrl+mouse wheel)",
+  size: "Size, 100 % is the print size",
+  fitPage: "Page",
+  fitWidth: "Width",
+  pointer: "Select text and move the page (Z switches)",
+  magnifier: "Magnifier: hold the mouse button down on the page (Z switches, Esc ends)",
+  view: "View",
+};
 
 export interface Options {
   window?: { width: number; height: number };

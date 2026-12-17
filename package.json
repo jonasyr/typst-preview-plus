@@ -1,7 +1,7 @@
 {
   "name": "typst-preview-plus",
   "displayName": "Typst Preview Plus",
-  "description": "A nicer preview page for Tinymist: reading mode, zoom and page bar, magnifier and Ctrl+click to the source.",
+  "description": "%extension.description%",
   "version": "0.1.0",
   "publisher": "jonasyr",
   "license": "MIT",
@@ -12,6 +12,7 @@
     "Other"
   ],
   "main": "./dist/extension.js",
+  "l10n": "./l10n",
   "activationEvents": [
     "onLanguage:typst"
   ],
@@ -22,13 +23,13 @@
     "commands": [
       {
         "command": "typstPreviewPlus.read",
-        "title": "Reading Mode (Fullscreen Preview)",
+        "title": "%command.read.title%",
         "category": "Typst Preview Plus",
         "icon": "$(book)"
       },
       {
         "command": "typstPreviewPlus.stopReading",
-        "title": "Stop Reading Mode",
+        "title": "%command.stopReading.title%",
         "category": "Typst Preview Plus",
         "icon": "$(screen-normal)"
       }
@@ -65,7 +66,7 @@
       }
     ],
     "configuration": {
-      "title": "Typst Preview Plus",
+      "title": "%configuration.title%",
       "properties": {
         "typstPreviewPlus.openAutomatically": {
           "type": "string",
@@ -75,13 +76,13 @@
             "pattern"
           ],
           "enumDescriptions": [
-            "Never open the preview automatically.",
-            "Open the preview for every Typst file you open.",
-            "Open the preview only for files matching the pattern settings below."
+            "%setting.openAutomatically.off%",
+            "%setting.openAutomatically.all%",
+            "%setting.openAutomatically.pattern%"
           ],
           "default": "off",
           "order": 1,
-          "description": "When to open the preview automatically."
+          "description": "%setting.openAutomatically.description%"
         },
         "typstPreviewPlus.openPattern.files": {
           "type": "array",
@@ -92,13 +93,13 @@
             "main.typ"
           ],
           "order": 2,
-          "description": "File names that open the preview automatically when 'Open Automatically' is set to 'pattern'."
+          "description": "%setting.openPattern.files.description%"
         },
         "typstPreviewPlus.openPattern.firstLine": {
           "type": "string",
           "default": "",
           "order": 3,
-          "description": "Optional. The preview only opens when the first line of the file starts with this text. Empty means any first line."
+          "description": "%setting.openPattern.firstLine.description%"
         },
         "typstPreviewPlus.bar": {
           "type": "string",
@@ -108,13 +109,13 @@
             "off"
           ],
           "enumDescriptions": [
-            "Appears on mouse movement, scrolling and zooming, then fades out.",
-            "Always visible.",
-            "No bar; zooming with Ctrl+mouse wheel still works."
+            "%setting.bar.onMovement%",
+            "%setting.bar.always%",
+            "%setting.bar.off%"
           ],
           "default": "onMovement",
           "order": 4,
-          "description": "Bar with page number and zoom in the preview. Applies after reloading the window."
+          "description": "%setting.bar.description%"
         },
         "typstPreviewPlus.fit": {
           "type": "string",
@@ -124,13 +125,13 @@
             "width"
           ],
           "enumDescriptions": [
-            "In a wide window (reading mode) the whole page, otherwise the width.",
-            "Always the whole page.",
-            "Always the width of the window."
+            "%setting.fit.auto%",
+            "%setting.fit.page%",
+            "%setting.fit.width%"
           ],
           "default": "auto",
           "order": 5,
-          "description": "Size the preview starts with. Applies after reloading the window."
+          "description": "%setting.fit.description%"
         },
         "typstPreviewPlus.jump": {
           "type": "string",
@@ -140,19 +141,19 @@
             "off"
           ],
           "enumDescriptions": [
-            "Ctrl+click jumps to the place in the source; the text is highlighted while Ctrl is held.",
-            "Every click jumps and the text under the mouse turns orange (Tinymist's behaviour).",
-            "No jump."
+            "%setting.jump.ctrlClick%",
+            "%setting.jump.click%",
+            "%setting.jump.off%"
           ],
           "default": "ctrlClick",
           "order": 6,
-          "description": "Jump from the preview to the source. Links always only lead to their target. Applies after reloading the window."
+          "description": "%setting.jump.description%"
         },
         "typstPreviewPlus.magnifier": {
           "type": "boolean",
           "default": true,
           "order": 7,
-          "description": "Magnifier button in the bar (key Z). When switched on, the pressed left mouse button magnifies. Applies after reloading the window."
+          "description": "%setting.magnifier.description%"
         },
         "typstPreviewPlus.magnifierZoom": {
           "type": "number",
@@ -160,7 +161,7 @@
           "minimum": 1.5,
           "maximum": 8,
           "order": 8,
-          "description": "Magnification of the magnifier. Applies after reloading the window."
+          "description": "%setting.magnifierZoom.description%"
         }
       }
     },

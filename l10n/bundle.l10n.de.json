@@ -1,0 +1,18 @@
+{
+  "Page (the arrow keys turn pages while the whole page is shown)": "Seite (die Pfeiltasten blättern, solange die ganze Seite zu sehen ist)",
+  "Smaller ({0}+mouse wheel)": "Kleiner ({0}+Mausrad)",
+  "Larger ({0}+mouse wheel)": "Größer ({0}+Mausrad)",
+  "Size, 100 % is the print size": "Größe, 100 % ist die Druckgröße",
+  "Page": "Seite",
+  "Width": "Breite",
+  "Select text and move the page (Z switches)": "Text markieren und Seite verschieben (Z wechselt)",
+  "Magnifier: hold the mouse button down on the page (Z switches, Esc ends)": "Lupe: Maustaste auf der Seite gedrückt halten (Z wechselt, Esc beendet)",
+  "View": "Ansicht",
+  "Cmd": "Cmd",
+  "Ctrl": "Strg",
+  "The Typst preview works, but without the additions of Typst Preview Plus: {0}": "Die Typst-Vorschau funktioniert, aber ohne die Ergänzungen von Typst Preview Plus: {0}",
+  "Tinymist has changed its preview page; an update of Typst Preview Plus may help.": "Tinymist hat seine Vorschauseite geändert; ein Update von Typst Preview Plus könnte helfen.",
+  "a file of Typst Preview Plus is missing; please reinstall the extension.": "eine Datei von Typst Preview Plus fehlt; bitte die Erweiterung neu installieren.",
+  "The preview setting applies after the window is reloaded.": "Die Einstellung der Vorschau gilt nach dem Neuladen des Fensters.",
+  "Reload Window": "Fenster neu laden"
+}
