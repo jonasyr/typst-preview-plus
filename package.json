@@ -176,10 +176,12 @@
     "lint": "eslint .",
     "check": "npm run typecheck && npm run lint",
     "test:unit": "vitest run",
+    "test:page": "npm run build && playwright test",
     "package": "vsce package"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
     "@types/vscode": "^1.97.0",
     "@vscode/vsce": "^4.1.1",

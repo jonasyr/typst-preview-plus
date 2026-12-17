@@ -1,0 +1,145 @@
+/* Our own elements start with "tpp-"; the script gives Tinymist's scroller the class "tpp-scroller". */
+[id^="tpp-"][hidden] {
+  display: none !important;
+}
+
+#tpp-bar {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 6px;
+  border: 1px solid var(--vscode-editorWidget-border, var(--vscode-contrastBorder, transparent));
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  color: var(--vscode-editorWidget-foreground, #ddd);
+  background: var(--vscode-editorWidget-background, #252526);
+  font: 12px/1 var(--vscode-font-family, system-ui, sans-serif);
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+#tpp-bar.tpp-visible,
+#tpp-bar:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+#tpp-bar button {
+  all: unset;
+  box-sizing: border-box;
+  min-width: 22px;
+  padding: 5px 6px;
+  border-radius: 5px;
+  text-align: center;
+  cursor: pointer;
+}
+#tpp-bar button:hover,
+#tpp-bar #tpp-pointer[aria-pressed="true"],
+#tpp-bar #tpp-magnifier[aria-pressed="true"] {
+  background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.3));
+}
+#tpp-bar button[aria-pressed="true"] {
+  color: var(--vscode-textLink-foreground, #4a90d9);
+  /* Only set in high-contrast themes, which have no background colours for this. */
+  outline: 1px solid var(--vscode-contrastActiveBorder, transparent);
+  outline-offset: -1px;
+}
+#tpp-bar button:focus-visible {
+  outline: 2px solid var(--vscode-focusBorder, #4a90d9);
+  outline-offset: -1px;
+}
+#tpp-bar button svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+  margin: auto;
+}
+#tpp-bar span {
+  min-width: 34px;
+  padding: 0 6px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+#tpp-bar i {
+  width: 1px;
+  height: 14px;
+  margin: 0 4px;
+  background: currentColor;
+  opacity: 0.25;
+}
+@media (max-width: 360px) {
+  #tpp-bar span {
+    min-width: 0;
+    padding: 0 4px;
+  }
+  #tpp-bar i {
+    margin: 0 2px;
+  }
+}
+
+#tpp-mark {
+  position: fixed;
+  z-index: 9;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--vscode-focusBorder, #4a90d9) 25%, transparent);
+  pointer-events: none;
+}
+
+#tpp-lens {
+  position: fixed;
+  z-index: 11;
+  overflow: hidden;
+  border: 1px solid var(--vscode-focusBorder, #4a90d9);
+  border-radius: 10px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  background: var(--vscode-editor-background, #fff);
+  pointer-events: none;
+}
+#tpp-lens svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The mouse pointer says what the left button does: text = select, hand = move the page, magnifier = magnify. */
+body.tpp-magnifier-on .tpp-scroller,
+body.tpp-magnifier-on .tpp-scroller * {
+  cursor: zoom-in !important;
+}
+body.tpp-magnifying,
+body.tpp-magnifying .tpp-scroller,
+body.tpp-magnifying .tpp-scroller * {
+  cursor: none !important;
+  user-select: none !important;
+}
+body:not(.tpp-magnifying) .tpp-scroller.tpp-jump-ready,
+body:not(.tpp-magnifying) .tpp-scroller.tpp-jump-ready * {
+  cursor: pointer !important;
+}
+
+/* A graphics layer of its own: zooming moves the drawn picture instead of drawing every letter again. */
+.tpp-scroller {
+  will-change: scroll-position, transform !important;
+}
+.tpp-scroller.tpp-zooming {
+  pointer-events: none;
+}
+.tpp-scroller.tpp-narrow {
+  scrollbar-width: none;
+}
+.tpp-scroller.tpp-narrow::-webkit-scrollbar {
+  width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #tpp-bar {
+    transition: none;
+  }
+}
