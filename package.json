@@ -1,0 +1,194 @@
+{
+  "name": "typst-preview-plus",
+  "displayName": "Typst Preview Plus",
+  "description": "A nicer preview page for Tinymist: reading mode, zoom and page bar, magnifier and Ctrl+click to the source.",
+  "version": "0.1.0",
+  "publisher": "jonasyr",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.97.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onLanguage:typst"
+  ],
+  "extensionDependencies": [
+    "myriad-dreamin.tinymist"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "typstPreviewPlus.read",
+        "title": "Reading Mode (Fullscreen Preview)",
+        "category": "Typst Preview Plus",
+        "icon": "$(book)"
+      },
+      {
+        "command": "typstPreviewPlus.stopReading",
+        "title": "Stop Reading Mode",
+        "category": "Typst Preview Plus",
+        "icon": "$(screen-normal)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "typstPreviewPlus.read",
+          "group": "navigation@1",
+          "when": "!inZenMode && activeWebviewPanelId == 'typst-preview' || !inZenMode && resourceLangId == typst"
+        },
+        {
+          "command": "typstPreviewPlus.stopReading",
+          "group": "navigation@1",
+          "when": "inZenMode && activeWebviewPanelId == 'typst-preview'"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "typstPreviewPlus.read",
+        "key": "shift+f11",
+        "when": "!inDebugMode && !inZenMode && activeWebviewPanelId == 'typst-preview' || !inDebugMode && !inZenMode && resourceLangId == typst"
+      },
+      {
+        "command": "typstPreviewPlus.stopReading",
+        "key": "shift+f11",
+        "when": "!inDebugMode && inZenMode && activeWebviewPanelId == 'typst-preview'"
+      },
+      {
+        "command": "typstPreviewPlus.stopReading",
+        "key": "escape",
+        "when": "inZenMode && activeWebviewPanelId == 'typst-preview'"
+      }
+    ],
+    "configuration": {
+      "title": "Typst Preview Plus",
+      "properties": {
+        "typstPreviewPlus.openAutomatically": {
+          "type": "string",
+          "enum": [
+            "off",
+            "all",
+            "pattern"
+          ],
+          "enumDescriptions": [
+            "Never open the preview automatically.",
+            "Open the preview for every Typst file you open.",
+            "Open the preview only for files matching the pattern settings below."
+          ],
+          "default": "off",
+          "order": 1,
+          "description": "When to open the preview automatically."
+        },
+        "typstPreviewPlus.openPattern.files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "main.typ"
+          ],
+          "order": 2,
+          "description": "File names that open the preview automatically when 'Open Automatically' is set to 'pattern'."
+        },
+        "typstPreviewPlus.openPattern.firstLine": {
+          "type": "string",
+          "default": "",
+          "order": 3,
+          "description": "Optional. The preview only opens when the first line of the file contains this text. Empty means any first line."
+        },
+        "typstPreviewPlus.bar": {
+          "type": "string",
+          "enum": [
+            "onMovement",
+            "always",
+            "off"
+          ],
+          "enumDescriptions": [
+            "Appears on mouse movement, scrolling and zooming, then fades out.",
+            "Always visible.",
+            "No bar; zooming with Ctrl+mouse wheel still works."
+          ],
+          "default": "onMovement",
+          "order": 4,
+          "description": "Bar with page number and zoom in the preview. Applies after reloading the window."
+        },
+        "typstPreviewPlus.fit": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "page",
+            "width"
+          ],
+          "enumDescriptions": [
+            "In a wide window (reading mode) the whole page, otherwise the width.",
+            "Always the whole page.",
+            "Always the width of the window."
+          ],
+          "default": "auto",
+          "order": 5,
+          "description": "Size the preview starts with. Applies after reloading the window."
+        },
+        "typstPreviewPlus.jump": {
+          "type": "string",
+          "enum": [
+            "ctrlClick",
+            "click",
+            "off"
+          ],
+          "enumDescriptions": [
+            "Ctrl+click jumps to the place in the source; the text is highlighted while Ctrl is held.",
+            "Every click jumps and the text under the mouse turns orange (Tinymist's behaviour).",
+            "No jump."
+          ],
+          "default": "ctrlClick",
+          "order": 6,
+          "description": "Jump from the preview to the source. Links always only lead to their target. Applies after reloading the window."
+        },
+        "typstPreviewPlus.magnifier": {
+          "type": "boolean",
+          "default": true,
+          "order": 7,
+          "description": "Magnifier button in the bar (key Z). When switched on, the pressed left mouse button magnifies. Applies after reloading the window."
+        },
+        "typstPreviewPlus.magnifierZoom": {
+          "type": "number",
+          "default": 2.5,
+          "minimum": 1.5,
+          "maximum": 8,
+          "order": 8,
+          "description": "Magnification of the magnifier. Applies after reloading the window."
+        }
+      }
+    },
+    "configurationDefaults": {
+      "tinymist.previewer": "jonasyr.typst-preview-plus"
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "vscode:prepublish": "node esbuild.mjs --production",
+    "typecheck": "node node_modules/typescript7/bin/tsc --noEmit",
+    "lint": "eslint .",
+    "check": "npm run typecheck && npm run lint",
+    "test:unit": "vitest run",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
+    "@types/vscode": "^1.97.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "typescript7": "npm:typescript@^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
