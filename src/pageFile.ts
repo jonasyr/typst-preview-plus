@@ -3,8 +3,9 @@ import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, rename, rm, stat, utimes, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-/** Pages kept in the folder; windows with other settings or another Tinymist may still use the older ones. */
-const KEEP = 8;
+/** A page not used for this long is removed; every use renews the time. */
+const PAGE_MAX_AGE_MS = 30 * 86_400_000;
+const DRAFT_MAX_AGE_MS = 86_400_000;
 /** Errors of a rename onto a file that another process has open (Windows). */
 const REFUSED = new Set(["EPERM", "EACCES", "EBUSY"]);
 const PAUSES_MS = [50, 100, 200, 400, 800];
@@ -57,8 +58,9 @@ export async function publishPage(folder: string, html: string, ops: Partial<Fil
           const pause = PAUSES_MS[attempt];
           if (pause === undefined) {
             throw new Error(
-              `Typst Preview Plus could not write its preview page to ${file}: the file is in use by another window. ` +
-                "Close the other windows or reload this window.",
+              `Typst Preview Plus could not write its preview page to ${file}: the file cannot be replaced. ` +
+                "Another program (for example a virus scanner) or another window may be using it, or the folder may not be writable. " +
+                "Close other windows or check the permissions, then reload this window.",
               { cause: error },
             );
           }
@@ -73,18 +75,17 @@ export async function publishPage(folder: string, html: string, ops: Partial<Fil
   return file;
 }
 
-/** Keeps the newest pages. Best effort: a failure here never matters to the preview. */
+/** Removes old pages and drafts. Best effort: a failure here never matters to the preview. */
 async function tidy(folder: string, current: string): Promise<void> {
   try {
     const now = new Date();
-    await utimes(current, now, now); // the page in use counts as the newest
-    const pages = await Promise.all(
-      (await readdir(folder))
-        .filter((name) => /^preview-[0-9a-f]+\.html$/.test(name))
-        .map(async (name) => ({ file: path.join(folder, name), time: (await stat(path.join(folder, name))).mtimeMs })),
-    );
-    pages.sort((a, b) => b.time - a.time);
-    await Promise.all(pages.slice(KEEP).filter((p) => p.file !== current).map((p) => rm(p.file, { force: true })));
+    await utimes(current, now, now); // every use renews the time
+    for (const name of await readdir(folder)) {
+      const file = path.join(folder, name);
+      const age = now.getTime() - (await stat(file)).mtimeMs;
+      const old = /^preview-[0-9a-f]+\.html$/.test(name) ? age > PAGE_MAX_AGE_MS : /^preview-.*\.tmp$/.test(name) && age > DRAFT_MAX_AGE_MS;
+      if (old && file !== current) await rm(file, { force: true });
+    }
   } catch {
     // ignored
   }

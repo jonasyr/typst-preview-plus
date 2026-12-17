@@ -23,11 +23,12 @@ export function escapeForScript(json: string): string {
 }
 
 /**
- * Code or style as the text of an element. `</script` and `<!--` could end or change the element; a backslash
- * keeps the meaning in strings, regular expressions, comments and CSS strings.
+ * Code or style as the text of an element. `</script` and `<!--` could end or change the element. `<\/` keeps
+ * its meaning in strings, regular expressions and comments; `\x3c` does the same for `<!--` in strings and in
+ * regular expressions (also with the u flag).
  */
 function escapeElementText(text: string, element: "script" | "style"): string {
-  return text.replace(new RegExp(`</(${element})`, "gi"), "<\\/$1").replaceAll("<!--", "<\\!--");
+  return text.replace(new RegExp(`</(${element})`, "gi"), "<\\/$1").replaceAll("<!--", "\\x3c!--");
 }
 
 /**
@@ -41,7 +42,8 @@ export function buildPage(html: string, parts: PageParts): string | null {
     `<script>window.typstPreviewPlus = ${escapeForScript(JSON.stringify(parts.data))};</script>`,
     `<script>${escapeElementText(parts.script, "script")}</script>`,
   ].join("\n");
-  const end = html.toLowerCase().lastIndexOf("</body>");
+  // Searched in the original: lower-casing can change the length of a text.
+  const end = Array.from(html.matchAll(/<\/body>/gi)).at(-1)?.index ?? -1;
   // Slices, not String.replace: `$&` and the like in the inserted text must stay as they are.
   return end < 0 ? html + added : html.slice(0, end) + added + html.slice(end);
 }

@@ -21,6 +21,12 @@ describe("buildPage", () => {
     expect(page.endsWith("<script>run();</script>")).toBe(true);
   });
 
+  it("puts the parts at the right place after a character whose lower case is longer", () => {
+    const page = buildPage(`<html>${IDS}<p>\u0130\u0130</p></body></html>`, parts)!;
+    expect(page).toContain("<p>\u0130\u0130</p><style>");
+    expect(page.endsWith("</body></html>")).toBe(true);
+  });
+
   it("finds </body> in any case", () => {
     const page = buildPage(`<BODY>${IDS}</BODY>`, parts)!;
     expect(page.endsWith("</BODY>")).toBe(true);
@@ -58,6 +64,7 @@ describe("buildPage", () => {
     expect(added.match(/<\/script>/gi)).toHaveLength(2);
     expect(added.match(/<\/style>/gi)).toHaveLength(1);
     expect(added).not.toContain("<!--");
+    expect(added).toContain("\\x3c!--");
     // Evaluates to the same strings as the original.
     const body = /<script>(const s[^]*?)<\/script>/.exec(added)![1]!;
     expect(new Function(`${body}; return s;`)()).toBe("</script><!--");
