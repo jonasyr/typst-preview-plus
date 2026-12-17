@@ -5,8 +5,8 @@ import type { Zoom } from "./zoom";
 
 /** The bar at the bottom: page number, size, and whatever buttons other modules add. */
 export interface Bar {
-  /** Starts a new group at the end of the bar. */
-  addGroup(): void;
+  /** Starts a new group at the end of the bar; returns the line in front of it. */
+  addGroup(): HTMLElement;
   /** Adds a button at the end of the bar; `content` is its visible text or a picture. */
   addButton(id: string, content: string | Element, onClick: () => void, title?: string): HTMLButtonElement;
   /** Keeps the bar visible, also without any movement. */
@@ -26,7 +26,7 @@ export function startBar(
   const bar = document.createElement("div");
   bar.id = "tpp-bar";
   bar.hidden = true;
-  bar.setAttribute("role", "toolbar");
+  bar.setAttribute("role", "group");
   bar.setAttribute("aria-label", texts.view);
 
   function addLabel(id: string, title: string): HTMLElement {
@@ -36,8 +36,10 @@ export function startBar(
     bar.append(label);
     return label;
   }
-  function addGroup(): void {
-    bar.append(document.createElement("i"));
+  function addGroup(): HTMLElement {
+    const line = document.createElement("i");
+    bar.append(line);
+    return line;
   }
   function addButton(id: string, content: string | Element, onClick: () => void, title?: string): HTMLButtonElement {
     const button = document.createElement("button");
@@ -70,7 +72,10 @@ export function startBar(
   let timer: ReturnType<typeof setTimeout> | undefined;
   function wake(): void {
     if (bar.hidden) return;
-    bar.classList.add("tpp-visible");
+    if (!bar.classList.contains("tpp-visible")) {
+      bar.classList.add("tpp-visible");
+      showNumbers(); // nobody has kept them up to date
+    }
     clearTimeout(timer);
     if (settings.bar === "always") return;
     timer = setTimeout(() => {
@@ -78,23 +83,26 @@ export function startBar(
     }, VISIBLE_MS);
   }
 
+  function showNumbers(): void {
+    number.textContent = `${page.currentPage() + 1} / ${page.pages().length}`;
+    size.textContent = `${Math.round((page.scale() / PX_PER_PT) * 100)} %`;
+    const fitted = zoom?.fitted();
+    fitPage?.setAttribute("aria-pressed", String(fitted === "page"));
+    fitWidth?.setAttribute("aria-pressed", String(fitted === "width"));
+  }
+
   let queued = false;
-  /** Shows the current numbers; without a page there is no bar. */
+  /** Follows a change of the document; without a page there is no bar. */
   function update(): void {
     if (queued) return;
     queued = true;
     requestAnimationFrame(() => {
       queued = false;
-      const count = page.pages().length;
-      const appears = bar.hidden && count > 0 && !page.isOverview();
-      bar.hidden = !count || page.isOverview();
+      const appears = bar.hidden;
+      bar.hidden = !page.pages().length || page.isOverview();
       if (bar.hidden) return;
-      number.textContent = `${page.middlePage() + 1} / ${count}`;
-      size.textContent = `${Math.round((page.scale() / PX_PER_PT) * 100)} %`;
-      const fitted = zoom?.fitted();
-      fitPage?.setAttribute("aria-pressed", String(fitted === "page"));
-      fitWidth?.setAttribute("aria-pressed", String(fitted === "width"));
-      if (appears) wake();
+      if (bar.classList.contains("tpp-visible")) showNumbers();
+      else if (appears) wake();
     });
   }
   const updateAndWake = () => {
@@ -104,16 +112,25 @@ export function startBar(
 
   // After a click with the mouse the keys belong to the page again; with the keyboard the focus stays.
   bar.addEventListener("click", (e) => {
-    if (e.detail > 0 && document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    if (e.detail > 0) blurBar();
   });
+  const blurBar = () => {
+    if (document.activeElement instanceof HTMLElement && bar.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
+  };
   bar.addEventListener("mouseleave", wake);
   bar.addEventListener("focusin", wake);
   bar.addEventListener("focusout", wake);
+  window.addEventListener("mousedown", (e) => {
+    if (!bar.contains(e.target as Node)) blurBar();
+  }, { capture: true, signal });
   window.addEventListener("mousemove", wake, { signal });
   window.addEventListener("resize", updateAndWake, { signal });
   page.scroller.addEventListener("scroll", updateAndWake, { passive: true, signal });
-  zoom?.onChange(updateAndWake);
-  page.onRedraw(update);
+  zoom?.onChange(updateAndWake, signal);
+  page.onRedraw(update, signal);
+  signal.addEventListener("abort", () => bar.remove());
   document.body.prepend(bar); // first with Tab, not after every link of the document
 
   return {

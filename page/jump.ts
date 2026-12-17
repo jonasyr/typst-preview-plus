@@ -1,13 +1,18 @@
 import type { PageSettings } from "../src/settings";
 import type { Tinymist } from "./tinymist";
+import type { Zoom } from "./zoom";
 
 /**
  * Jump to the source. Tinymist jumps on every click, links included, and colours the text under the mouse.
  * Here a link only goes to its target, and with "ctrlClick" the rest needs Ctrl (Cmd on macOS).
  */
-export function startJump(page: Tinymist, settings: PageSettings, signal: AbortSignal): void {
+export function startJump(
+  page: Tinymist,
+  settings: PageSettings,
+  zoom: Zoom | undefined,
+  signal: AbortSignal,
+): void {
   const { jump } = settings;
-  if (jump !== "click") page.removeHoverColour();
 
   const mark = document.createElement("div");
   mark.id = "tpp-mark";
@@ -38,7 +43,9 @@ export function startJump(page: Tinymist, settings: PageSettings, signal: AbortS
     mouse = { x: e.clientX, y: e.clientY };
     showMark(e.ctrlKey || e.metaKey);
   }, { capture: true, signal });
-  page.scroller.addEventListener("scroll", () => { mark.hidden = true; }, { passive: true, signal });
+  const hideMark = () => { mark.hidden = true; };
+  page.scroller.addEventListener("scroll", hideMark, { passive: true, signal });
+  zoom?.onChange(hideMark, signal);
 
   // Registered before Tinymist's own listener on the same element, so it can stop that one. The link handlers
   // sit on the links themselves and have run by then.
@@ -63,5 +70,7 @@ export function startJump(page: Tinymist, settings: PageSettings, signal: AbortS
       }),
     );
   }, { signal });
+  signal.addEventListener("abort", () => mark.remove());
   document.body.append(mark);
+  if (jump !== "click") page.removeHoverColour(); // last, because it cannot be taken back
 }

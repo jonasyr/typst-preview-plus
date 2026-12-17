@@ -107,7 +107,8 @@ export function startMagnifier(page: Tinymist, settings: PageSettings, signal: A
     swallowClick = false;
   }, { capture: true, signal });
   page.scroller.addEventListener("scroll", refresh, { passive: true, signal });
-  page.onRedraw(refresh);
+  page.onRedraw(refresh, signal);
+  signal.addEventListener("abort", () => lens.remove());
   document.body.append(lens);
 
   return {

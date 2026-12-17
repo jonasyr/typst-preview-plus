@@ -49,6 +49,37 @@ for (const window of WINDOWS) {
   });
 }
 
+for (const [from, to] of [[630, 1600], [1600, 630], [1600, 700]] as const) {
+  test(`the size chosen stays when the window goes from ${from} to ${to} px`, async ({ openPage }) => {
+    const height = 800;
+    const { page } = await openPage("paper.typ", {}, { window: { width: from, height } });
+    await showPage(page, 3);
+    await zoomTo(page, 150);
+    const at = { x: Math.min(from, to) / 2, y: height / 2 };
+    const size = await scale(page);
+    const place = await placeAt(page, at);
+
+    await page.setViewportSize({ width: to, height });
+    await settled(page);
+    expect((await scale(page)) / size).toBeCloseTo(1, 2);
+    expect(Math.abs((await placeAt(page, at)).y - place.y), "same place").toBeLessThan(2);
+    // Both edges of the page can be reached, and there is a scrollbar if that needs scrolling.
+    const edges = await page.evaluate(() => {
+      const scroller = document.getElementById("typst-container-main")!;
+      const sheet = () => document.querySelector("svg.typst-doc")!.getBoundingClientRect();
+      scroller.scrollLeft = 0;
+      const left = sheet().left - scroller.getBoundingClientRect().left;
+      scroller.scrollLeft = 1e6;
+      const right = scroller.getBoundingClientRect().right - sheet().right;
+      return { left, right, bar: getComputedStyle(scroller).scrollbarWidth, scrolls: scroller.scrollLeft > 0 };
+    });
+    expect(edges.left).toBeGreaterThan(-2);
+    expect(edges.right).toBeGreaterThan(-2);
+    expect(edges.scrolls).toBe(to < from);
+    if (edges.scrolls) expect(edges.bar).not.toBe("none");
+  });
+}
+
 test("scrolling right after zooming is not undone", async ({ openPage }) => {
   const { page } = await openPage("paper.typ", {}, { window: WINDOWS[1] });
   await showPage(page, 3);

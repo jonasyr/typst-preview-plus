@@ -14,7 +14,10 @@ declare global {
   }
 }
 
-/** Starts one module. If it fails, it is switched off, and the document and the other modules stay as they are. */
+/**
+ * Starts one module. If it fails, it is switched off and removes its elements, listeners and observers; the
+ * document and the other modules stay as they are.
+ */
 function start<T>(name: string, run: (signal: AbortSignal) => T): T | undefined {
   const off = new AbortController();
   try {
@@ -37,7 +40,7 @@ function startAll(page: Tinymist): void {
     ? start("magnifier", (signal) => startMagnifier(page, settings, signal))
     : undefined;
   if (magnifier) start("tools", (signal) => startTools(magnifier, bar, texts, signal));
-  start("jump", (signal) => startJump(page, settings, signal));
+  start("jump", (signal) => startJump(page, settings, zoom, signal));
 }
 
 const page = findPage();

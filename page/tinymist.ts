@@ -34,14 +34,20 @@ export interface Tinymist {
   isLink(target: EventTarget | null): boolean;
   /** The line of text at an element, if a click there can lead to the source. */
   textAt(target: EventTarget | null): Element | null;
-  onRedraw(listener: () => void): void;
+  /** Calls the listener after every redraw, until the signal is aborted. */
+  onRedraw(listener: () => void, signal: AbortSignal): void;
 
   /** Size of a page in pt. */
   sizeOf(page: SVGGElement): Size;
   /** Upper edge of a page in the window. Its bounding box would start at its first printed line. */
   topOf(page: SVGGElement): number;
-  /** Index of the page in the middle of the window. */
-  middlePage(): number;
+  /**
+   * Index of the page in the middle of the window. Short pages at the start and the end never get there: at the
+   * start it is the first page, at the end the last one, and after `showPage` the page that was asked for.
+   */
+  currentPage(): number;
+  /** Scrolls to a page; one that is smaller than the window comes into its middle. Ignores missing pages. */
+  showPage(index: number): void;
   /** Px per pt as shown at the moment, or 0 without a document. */
   scale(): number;
   /** The drawn pages and their paper, in drawing order. */
@@ -92,9 +98,50 @@ export function findPage(): Tinymist | null {
   if (!container || !scroller || !app) return null;
 
   const svg = () => app.querySelector<SVGSVGElement>("svg.typst-doc");
-  const pages = () => [...app.querySelectorAll<SVGGElement>("g.typst-page[data-page-width]")];
   const isLink = (target: EventTarget | null) => Boolean(element(target)?.closest("a, .pseudo-link"));
   const topOf = (page: SVGGElement) => page.getScreenCTM()?.f ?? 0;
+
+  // The first observer, so that the listeners of `onRedraw` already get the new pages.
+  let drawnPages: SVGGElement[] | null = null;
+  new MutationObserver(() => { drawnPages = null; }).observe(app, { childList: true, subtree: true });
+  const pages = () => (drawnPages ??= [...app.querySelectorAll<SVGGElement>("g.typst-page[data-page-width]")]);
+
+  const scale = () => {
+    const drawn = svg();
+    const width = Number(drawn?.dataset.width);
+    return drawn && width ? drawn.getBoundingClientRect().width / width : 0;
+  };
+  const sizeOf = (page: SVGGElement) => ({
+    width: Number(page.dataset.pageWidth),
+    height: Number(page.dataset.pageHeight),
+  });
+
+  /** The page last asked for, valid as long as neither position nor size changes. */
+  let asked: { index: number; top: number; scale: number } | null = null;
+  const currentPage = (): number => {
+    const all = pages();
+    if (asked && Math.abs(asked.top - scroller.scrollTop) <= 1 && Math.abs(asked.scale - scale()) < 1e-3) {
+      return Math.min(asked.index, all.length - 1);
+    }
+    if (scroller.scrollTop <= 1) return 0;
+    if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1) return Math.max(0, all.length - 1);
+    const middle = scroller.getBoundingClientRect().top + scroller.offsetHeight / 2;
+    // The pages lie below each other: look for the last one that starts above the middle.
+    let [first, end] = [0, all.length];
+    while (end - first > 1) {
+      const half = (first + end) >> 1;
+      if (topOf(all[half]!) <= middle) first = half;
+      else end = half;
+    }
+    return first;
+  };
+  const showPage = (index: number): void => {
+    const target = pages()[index];
+    if (!target) return;
+    const beside = scroller.offsetHeight - sizeOf(target).height * scale();
+    scroller.scrollBy({ top: topOf(target) - scroller.getBoundingClientRect().top - Math.max(0, beside / 2) });
+    asked = { index, top: scroller.scrollTop, scale: scale() };
+  };
 
   holdScrollEvents(scroller, app);
 
@@ -120,18 +167,16 @@ export function findPage(): Tinymist | null {
     redraw: () => void window.dispatchEvent(new Event("resize")),
     isLink,
     textAt: (target) => (isLink(target) ? null : (element(target)?.closest(".typst-text") ?? null)),
-    onRedraw: (listener) => new MutationObserver(listener).observe(app, { childList: true, subtree: true }),
-    sizeOf: (page) => ({ width: Number(page.dataset.pageWidth), height: Number(page.dataset.pageHeight) }),
+    onRedraw(listener, signal) {
+      const observer = new MutationObserver(listener);
+      observer.observe(app, { childList: true, subtree: true });
+      signal.addEventListener("abort", () => observer.disconnect());
+    },
+    sizeOf,
     topOf,
-    middlePage() {
-      const middle = scroller.getBoundingClientRect().top + scroller.offsetHeight / 2;
-      return Math.max(0, pages().filter((page) => topOf(page) <= middle).length - 1);
-    },
-    scale() {
-      const drawn = svg();
-      const width = Number(drawn?.dataset.width);
-      return drawn && width ? drawn.getBoundingClientRect().width / width : 0;
-    },
+    currentPage,
+    showPage,
+    scale,
     layers: () => [...(svg()?.children ?? [])].filter((child) => child.matches("g, rect.typst-page-inner")),
     isOverview: () => container.classList.contains("content-preview"),
     removeHoverColour() {

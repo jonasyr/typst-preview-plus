@@ -27,7 +27,11 @@ export function startTools(
   const { pointer: pointerText, magnifier: magnifierText } = texts;
   let magnify = false;
 
-  bar?.addGroup();
+  const before = bar?.addGroup();
+  signal.addEventListener("abort", () => {
+    while (before?.nextSibling) before.nextSibling.remove();
+    before?.remove();
+  });
   const pointerButton = bar?.addButton("tpp-pointer", picture(POINTER), () => use(false), pointerText);
   const magnifierButton = bar?.addButton("tpp-magnifier", picture(MAGNIFIER), () => use(true), magnifierText);
 

@@ -64,6 +64,20 @@ test("a click at the edge of a line aims at its middle", async ({ openPage }) =>
   }
 });
 
+test("the mark disappears while zooming", async ({ openPage }) => {
+  const { page } = await openPage("paper.typ");
+  const { x, y } = await reveal(page, "text");
+  await page.mouse.move(x, y);
+  await page.keyboard.down("Control");
+  await expect(page.locator("#tpp-mark")).toBeVisible();
+  await page.mouse.wheel(0, -120);
+  await expect
+    .poll(() => page.evaluate(() => document.getElementById("typst-container-main")!.style.transform))
+    .toContain("scale(");
+  await expect(page.locator("#tpp-mark")).toBeHidden({ timeout: 250 }); // before the page is drawn again
+  await page.keyboard.up("Control");
+});
+
 test("jump: off never jumps", async ({ openPage }) => {
   const { page } = await openPage("paper.typ", { jump: "off" });
   const { x, y } = await reveal(page, "text");

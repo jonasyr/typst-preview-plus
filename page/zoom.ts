@@ -13,7 +13,7 @@ export interface Zoom {
   fitWidth(): void;
   /** How the page is fitted at the moment, or null for a size of your own. */
   fitted(): "page" | "width" | null;
-  onChange(listener: () => void): void;
+  onChange(listener: () => void, signal: AbortSignal): void;
 }
 
 /** Factor of one step below the full width. */
@@ -23,13 +23,14 @@ const SMALLEST_PX = 120;
 const SHARP_MS = 350;
 /** Tinymist may restore its own scroll position up to about 600 ms after drawing. */
 const KEEP_MS = 800;
+/** Time for Tinymist to draw a new size at all. */
+const DRAW_MS = 1500;
 const WHEEL_STEP = 20;
 const PX_PER_LINE = 20;
 
-/** A running zoom: the wanted size, and the point of the window whose content stays in place. */
+/** A running zoom: the wanted width of the document in px, and the point of the window that keeps its content. */
 interface Zooming {
   width: number;
-  level: number;
   x: number;
   y: number;
   timer?: ReturnType<typeof setTimeout>;
@@ -46,10 +47,10 @@ interface Kept {
 export function startZoom(page: Tinymist, settings: PageSettings, signal: AbortSignal): Zoom {
   const { scroller, zoomSteps } = page;
   const fullWidth = zoomSteps.indexOf(1);
-  const listeners: (() => void)[] = [];
+  const listeners = new Set<() => void>();
 
   let mode: "auto" | "page" | "width" | "free" = settings.fit;
-  let freeWidth = 0; // width of the scroller in "free"
+  let freeWidth = 0; // width of the document in px in "free", also beyond the window
   let level = fullWidth; // index of Tinymist's zoom step
   let setWidth = ""; // width we have given the scroller
   let zooming: Zooming | null = null;
@@ -83,20 +84,27 @@ export function startZoom(page: Tinymist, settings: PageSettings, signal: AbortS
     }
   }
 
+  /** The zoom step and the width of the scroller, at most the window, that give the document this width. */
+  function split(total: number, space: number): { level: number; width: number } {
+    if (total <= space + 1) return { level: fullWidth, width: total };
+    const enough = zoomSteps.findIndex((factor) => factor * space >= total - 1);
+    const found = enough < 0 ? zoomSteps.length - 1 : enough;
+    return { level: found, width: Math.min(space, total / zoomSteps[found]!) };
+  }
+
   function layout(): void {
     const { width, height } = sheet();
     if (!width || !height) return;
     const space = room();
     endZooming();
-    let wanted = space.width;
-    if (mode === "free") wanted = Math.min(freeWidth, space.width);
-    else {
-      goToLevel(fullWidth);
-      if (showsWholePage()) wanted = Math.min(space.width, (space.height * width) / height);
-    }
-    const narrow = wanted < space.width - 1;
-    scroller.classList.toggle("tpp-narrow", narrow);
-    const css = narrow ? `${Math.floor(wanted)}px` : "";
+    let wanted = { level: fullWidth, width: space.width };
+    if (mode === "free") wanted = split(freeWidth, space.width);
+    else if (showsWholePage()) wanted.width = Math.min(space.width, (space.height * width) / height);
+    goToLevel(wanted.level);
+    const narrow = wanted.width < space.width - 1;
+    // Without scrollbar only where there is nothing to scroll sideways.
+    scroller.classList.toggle("tpp-narrow", narrow && wanted.level === fullWidth);
+    const css = narrow ? `${Math.floor(wanted.width)}px` : "";
     if (css !== setWidth) {
       setWidth = css;
       scroller.style.width = css;
@@ -106,29 +114,34 @@ export function startZoom(page: Tinymist, settings: PageSettings, signal: AbortS
     changed();
   }
 
+  /** The next width of the document: below the window's width by `STEP`, beyond it by Tinymist's zoom steps. */
+  function nextWidth(width: number, direction: 1 | -1, space: number): number {
+    const beyond = zoomSteps.slice(fullWidth).map((factor) => factor * space);
+    if (direction > 0) {
+      if (width < space - 1) return Math.min(space, width * STEP);
+      return beyond.find((step) => step > width + 1) ?? width;
+    }
+    if (width > space + 1) return beyond.filter((step) => step < width - 1).at(-1) ?? space;
+    return Math.max(SMALLEST_PX, width / STEP);
+  }
+
   // While you zoom, the drawn page is only scaled; it is drawn sharply once you pause.
   function zoom(direction: 1 | -1, at?: MouseEvent): void {
     if (!page.pages().length) return;
     const space = room();
-    const fills = level > fullWidth || (direction > 0 && scroller.offsetWidth >= space.width - 1);
+    const drawn = scroller.offsetWidth * zoomSteps[level]!;
+    const fills = drawn > space.width + 1 || (direction > 0 && drawn >= space.width - 1);
     zooming ??= {
-      width: scroller.offsetWidth,
-      level,
+      width: drawn,
       // A page narrower than the window stays in its middle.
       x: at && fills ? at.clientX : space.width / 2,
       y: at ? at.clientY : space.height / 2,
     };
     const z = zooming;
-    if (direction > 0 ? z.width >= space.width - 1 : z.level > fullWidth) {
-      z.width = space.width;
-      z.level = Math.max(fullWidth, Math.min(zoomSteps.length - 1, z.level + direction));
-    } else {
-      z.width = Math.max(SMALLEST_PX, Math.min(space.width, direction > 0 ? z.width * STEP : z.width / STEP));
-    }
-    const drawn = scroller.offsetWidth * zoomSteps[level]!;
+    z.width = nextWidth(z.width, direction, space.width);
     scroller.classList.add("tpp-zooming");
     scroller.style.transformOrigin = `${z.x - scroller.offsetLeft}px ${z.y - scroller.offsetTop}px`;
-    scroller.style.transform = `scale(${(z.width * zoomSteps[z.level]!) / drawn})`;
+    scroller.style.transform = `scale(${z.width / drawn})`;
     clearTimeout(z.timer);
     z.timer = setTimeout(sharpen, SHARP_MS);
     changed();
@@ -143,38 +156,34 @@ export function startZoom(page: Tinymist, settings: PageSettings, signal: AbortS
   }
 
   function sharpen(): void {
-    const z = zooming;
-    const matrix = page.svg()?.getScreenCTM();
-    if (!z || !matrix) return endZooming();
-    const place = new DOMPoint(z.x, z.y).matrixTransform(matrix.inverse());
+    if (!zooming) return;
+    const { x, y, width } = zooming;
+    keep(x, y);
     endZooming();
-    const before = page.svg()?.getScreenCTM()?.a ?? 0;
     mode = "free";
-    freeWidth = z.width;
-    goToLevel(z.level);
+    freeWidth = width;
     layout();
-    // Tinymist draws in one of the next frames. Keep the place from then on, until you scroll yourself.
-    let frames = 0;
-    const settle = () => {
-      if (zooming) return;
-      const now = page.svg()?.getScreenCTM()?.a;
-      frames += 1;
-      if (now === undefined || (Math.abs(now - before) < 1e-6 && frames < 20)) {
-        requestAnimationFrame(settle);
-        return;
-      }
-      kept = { place, x: z.x, y: z.y, until: performance.now() + KEEP_MS };
-      keepPlace();
-    };
-    requestAnimationFrame(settle);
   }
 
+  /**
+   * Keeps what is under a point of the window there while Tinymist draws a new size in one of the next frames and
+   * moves the document, until you scroll yourself.
+   */
+  function keep(x: number, y: number): void {
+    const matrix = page.svg()?.getScreenCTM();
+    if (!matrix) return;
+    const running = kept !== null;
+    const place = new DOMPoint(x, y).matrixTransform(matrix.inverse());
+    kept = { place, x, y, until: performance.now() + DRAW_MS };
+    if (!running) requestAnimationFrame(keepPlace);
+  }
   function keepPlace(): void {
-    if (!kept || zooming) return;
-    if (performance.now() > kept.until) {
+    if (!kept) return;
+    if (zooming || performance.now() > kept.until) {
       kept = null;
       return;
     }
+    requestAnimationFrame(keepPlace);
     const matrix = page.svg()?.getScreenCTM();
     if (!matrix) return;
     const now = kept.place.matrixTransform(matrix);
@@ -182,20 +191,22 @@ export function startZoom(page: Tinymist, settings: PageSettings, signal: AbortS
     if (Math.hypot(dx, dy) > 1) scroller.scrollBy(dx, dy);
   }
 
-  /** Shows the next or previous page, in the middle of the window if it is smaller. */
-  function turn(direction: 1 | -1): void {
-    const target = page.pages()[page.middlePage() + direction];
-    if (!target) return;
-    const beside = scroller.offsetHeight - page.sizeOf(target).height * page.scale();
-    const top = page.topOf(target) - scroller.getBoundingClientRect().top;
-    scroller.scrollBy({ top: top - Math.max(0, beside / 2) });
+  function resized(): void {
+    if (zooming) {
+      sharpen();
+      return;
+    }
+    const { width, height } = room();
+    if (kept) Object.assign(kept, { x: width / 2, until: performance.now() + DRAW_MS });
+    else if (mode === "free") keep(width / 2, height / 2);
+    layout();
   }
 
-  scroller.addEventListener("scroll", keepPlace, { passive: true, signal });
   for (const type of ["wheel", "mousedown", "keydown"]) {
-    window.addEventListener(type, () => { kept = null; }, { capture: true, passive: true, signal });
+    // Not for the steps we send to Tinymist ourselves.
+    window.addEventListener(type, (e) => { if (e.isTrusted) kept = null; }, { capture: true, passive: true, signal });
   }
-  window.addEventListener("resize", (e) => { if (e.isTrusted) layout(); }, { signal });
+  window.addEventListener("resize", (e) => { if (e.isTrusted) resized(); }, { signal });
 
   let distance = 0;
   window.addEventListener("wheel", (e) => {
@@ -218,17 +229,20 @@ export function startZoom(page: Tinymist, settings: PageSettings, signal: AbortS
     if (e.ctrlKey || e.metaKey || e.altKey || fitted() !== "page") return;
     const forward = e.key === "ArrowRight" || e.key === "PageDown";
     if (!forward && e.key !== "ArrowLeft" && e.key !== "PageUp") return;
+    if (e.target instanceof Element && e.target.closest("button")) return; // the keys belong to the button
     e.preventDefault();
-    turn(forward ? 1 : -1);
+    page.showPage(page.currentPage() + (forward ? 1 : -1));
+    changed(); // also if there was nothing to scroll
   }, { signal });
 
   let known = ""; // sheet of the last layout
   page.onRedraw(() => {
+    if (kept) kept.until = performance.now() + KEEP_MS;
     const { width, height } = sheet();
     if (!width || known === `${width}x${height}`) return;
     known = `${width}x${height}`;
     layout();
-  });
+  }, signal);
 
   return {
     step: (direction) => zoom(direction),
@@ -241,6 +255,9 @@ export function startZoom(page: Tinymist, settings: PageSettings, signal: AbortS
       layout();
     },
     fitted,
-    onChange: (listener) => void listeners.push(listener),
+    onChange(listener, signal) {
+      listeners.add(listener);
+      signal.addEventListener("abort", () => listeners.delete(listener));
+    },
   };
 }
