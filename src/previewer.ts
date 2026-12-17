@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import * as vscode from "vscode";
-import { buildPage } from "./pageBuilder";
+import { choosePage } from "./choosePage";
 import { publishPage } from "./pageFile";
 import { PAGE_KEYS, pageSettings } from "./settings";
 import { pageTexts } from "./texts";
@@ -11,7 +11,8 @@ const SECTION = "typstPreviewPlus";
 
 export interface Previewer {
   compatibleTinymistVersion: "*";
-  isCompatible(): boolean;
+  /** Always true: at false Tinymist shows an error and opens no preview at all. */
+  isCompatible(): true;
   htmlPath: string;
 }
 
@@ -45,34 +46,41 @@ async function ourFile(context: vscode.ExtensionContext, name: string): Promise<
   }
 }
 
-async function buildPreviewer(context: vscode.ExtensionContext): Promise<Previewer> {
-  const html = await tinymistPage();
+const PROBLEMS = {
+  changed: "Tinymist has changed its preview page; an update of Typst Preview Plus may help.",
+  missingFile: "a file of Typst Preview Plus is missing; please reinstall the extension.",
+};
+
+/** Our page, or Tinymist's own with a warning if ours cannot be built, so that the preview always opens. */
+async function buildHtml(context: vscode.ExtensionContext): Promise<string> {
   const configuration = vscode.workspace.getConfiguration(SECTION);
-  const page = buildPage(html, {
+  const { page, problem } = await choosePage(await tinymistPage(), async () => ({
     script: await ourFile(context, "page.js"),
     style: await ourFile(context, "page.css"),
     data: { settings: pageSettings((key) => configuration.get(key)), texts: pageTexts() },
-  });
-  if (page === null) {
-    console.warn("Typst Preview Plus: Tinymist's preview page has changed; Tinymist's own preview is used.");
+  }));
+  if (problem) {
+    void vscode.window.showWarningMessage(
+      `The Typst preview works, but without the additions of Typst Preview Plus: ${PROBLEMS[problem]}`,
+    );
   }
-  const htmlPath = await publishPage(context.globalStorageUri.fsPath, page ?? html);
-  // When the page is not ours, Tinymist warns and shows its own preview.
-  return { compatibleTinymistVersion: "*", isCompatible: () => page !== null, htmlPath };
+  return page;
 }
 
 /**
  * The function Tinymist calls for `tinymist.previewer`. Tinymist asks several times at once when it starts,
- * so the page is built once per window; a failure is not remembered.
+ * so the page is built once per window; a failure is not remembered. The file is checked on every call, because
+ * it may have been removed in the meantime.
  */
 export function createPreviewer(context: vscode.ExtensionContext): () => Promise<Previewer> {
-  let previewer: Promise<Previewer> | null = null;
-  return () => {
-    previewer ??= buildPreviewer(context).catch((error: unknown) => {
-      previewer = null;
+  let html: Promise<string> | null = null;
+  return async () => {
+    html ??= buildHtml(context).catch((error: unknown) => {
+      html = null;
       throw error;
     });
-    return previewer;
+    const htmlPath = await publishPage(context.globalStorageUri.fsPath, await html);
+    return { compatibleTinymistVersion: "*", isCompatible: () => true, htmlPath };
   };
 }
 

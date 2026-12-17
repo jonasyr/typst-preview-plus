@@ -4,6 +4,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { test as base, expect, type Page } from "@playwright/test";
+import { buildPage } from "../../src/pageBuilder";
 import { pageSettings, type PageSettings } from "../../src/settings";
 import { pageTexts } from "../../src/texts";
 
@@ -73,18 +74,16 @@ async function stop(child: ChildProcess): Promise<void> {
   await ended;
 }
 
-/** Like the extension: our settings, style and script go before the end of Tinymist's page. */
+/** The page as the extension builds it; `before` runs ahead of our bundle. */
 function withOurParts(html: string, settings: PageSettings, before: string): string {
   const read = (name: string) => readFileSync(path.join(ROOT, "dist", name), "utf8");
-  const data = JSON.stringify({ settings, texts: TEXTS }).replaceAll("<", "\\u003c");
-  const parts = [
-    `<style>${read("page.css")}</style>`,
-    `<script>window.typstPreviewPlus = ${data};</script>`,
-    `<script>${before}</script>`,
-    `<script>${read("page.js")}</script>`,
-  ].join("\n");
-  const end = html.lastIndexOf("</body>");
-  return html.slice(0, end) + parts + html.slice(end);
+  const page = buildPage(html, {
+    script: `${before}\n${read("page.js")}`,
+    style: read("page.css"),
+    data: { settings, texts: TEXTS },
+  });
+  if (page === null) throw new Error("Tinymist's page lacks an element that Typst Preview Plus needs.");
+  return page;
 }
 
 async function serve(html: string): Promise<Server> {
