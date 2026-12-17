@@ -144,6 +144,9 @@ export function findPage(): Tinymist | null {
   };
 
   holdScrollEvents(scroller, app);
+  // Tinymist drags the page from blank paper and prevents the default there, so a click would not give us the focus:
+  // the keys, also those of VS Code, would go on working for whatever had it before.
+  scroller.addEventListener("mousedown", () => window.focus(), { capture: true });
 
   return {
     scroller,
