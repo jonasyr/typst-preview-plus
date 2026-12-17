@@ -172,7 +172,7 @@
     "build": "node esbuild.mjs",
     "watch": "node esbuild.mjs --watch",
     "vscode:prepublish": "node esbuild.mjs --production",
-    "typecheck": "node node_modules/typescript7/bin/tsc --noEmit",
+    "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "check": "npm run typecheck && npm run lint",
     "test:unit": "vitest run",
@@ -188,7 +188,6 @@
     "globals": "^17.15.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.76.0",
-    "typescript7": "npm:typescript@^7.0.2",
     "vitest": "^5.1.2"
   }
 }
