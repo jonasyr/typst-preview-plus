@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { test as base, expect, type Page } from "@playwright/test";
 import { pageSettings, type PageSettings } from "../../src/settings";
-import type { TextKey } from "../../src/textKeys";
+import { pageTexts } from "../../src/texts";
 
 const ROOT = path.resolve(__dirname, "../..");
 
@@ -14,17 +14,7 @@ export const WINDOWS = [
   { width: 1600, height: 870 },
 ] as const;
 
-const TEXTS: Record<TextKey, string> = {
-  page: "Page (the arrow keys turn pages while the whole page is shown)",
-  smaller: "Smaller (Ctrl+mouse wheel)",
-  larger: "Larger (Ctrl+mouse wheel)",
-  size: "Size, 100 % is the print size",
-  fitPage: "Page",
-  fitWidth: "Width",
-  pointer: "Select text and move the page (Z switches)",
-  magnifier: "Magnifier: hold the mouse button down on the page (Z switches, Esc ends)",
-  view: "View",
-};
+const TEXTS = pageTexts();
 
 export interface Options {
   window?: { width: number; height: number };

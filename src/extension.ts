@@ -1,6 +1,10 @@
-import type * as vscode from "vscode";
+import * as vscode from "vscode";
+import { createPreviewer, offerReload } from "./previewer";
 
-// Nothing is registered yet; later tasks add the previewer, reading mode and commands.
-export function activate(_context: vscode.ExtensionContext): void {}
+/** Tinymist calls `providePreviewer` on the exports once `tinymist.previewer` names this extension. */
+export function activate(context: vscode.ExtensionContext): { providePreviewer: ReturnType<typeof createPreviewer> } {
+  context.subscriptions.push(vscode.workspace.onDidChangeConfiguration(offerReload));
+  return { providePreviewer: createPreviewer(context) };
+}
 
 export function deactivate(): void {}
