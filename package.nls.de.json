@@ -18,7 +18,7 @@
   "setting.fit.page": "Immer die ganze Seite.",
   "setting.fit.width": "Immer die Breite des Fensters.",
   "setting.jump.description": "Sprung aus der Vorschau in den Quelltext. Links führen immer nur zu ihrem Ziel. Gilt nach dem Neuladen des Fensters.",
-  "setting.jump.ctrlClick": "Strg+Klick springt zur Stelle im Quelltext; mit gedrückter Strg-Taste wird sie markiert.",
+  "setting.jump.ctrlClick": "Strg+Klick (Cmd+Klick unter macOS) springt zur Stelle im Quelltext; mit gedrückter Strg-Taste (Cmd) wird sie markiert.",
   "setting.jump.click": "Jeder Klick springt, der Text unter der Maus wird orange (Verhalten von Tinymist).",
   "setting.jump.off": "Kein Sprung.",
   "setting.magnifier.description": "Lupen-Knopf in der Leiste (Taste Z). Eingeschaltet vergrößert die gedrückte linke Maustaste. Gilt nach dem Neuladen des Fensters.",

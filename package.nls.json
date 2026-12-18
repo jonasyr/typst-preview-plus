@@ -18,7 +18,7 @@
   "setting.fit.page": "Always the whole page.",
   "setting.fit.width": "Always the width of the window.",
   "setting.jump.description": "Jump from the preview to the source. Links always only lead to their target. Applies after reloading the window.",
-  "setting.jump.ctrlClick": "Ctrl+click jumps to the place in the source; the text is highlighted while Ctrl is held.",
+  "setting.jump.ctrlClick": "Ctrl+click (Cmd+click on macOS) jumps to the place in the source; the text is highlighted while Ctrl (Cmd) is held.",
   "setting.jump.click": "Every click jumps and the text under the mouse turns orange (Tinymist's behaviour).",
   "setting.jump.off": "No jump.",
   "setting.magnifier.description": "Magnifier button in the bar (key Z). When switched on, the pressed left mouse button magnifies. Applies after reloading the window.",

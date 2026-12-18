@@ -16,7 +16,7 @@ The preview must always open. `src/choosePage.ts` (pure) tries to build our page
 
 ## The page modules
 
-`page/` is bundled to `dist/page.js` and `dist/page.css` by `esbuild.mjs`. `zoom.ts` owns the size of the page (fit to page or width, or free zoom with the wheel or the buttons; beyond the full width it uses Tinymist's own zoom steps); `bar.ts` shows page number, zoom and the fit buttons; `magnifier.ts` is the lens and `tools.ts` the button and the key Z that switch between pointer and magnifier; `jump.ts` turns Tinymist's jump on every click into Ctrl+click (links only lead to their target) and marks the text while Ctrl is held.
+`page/` is bundled to `dist/page.js` and `dist/page.css` by `esbuild.mjs`. `zoom.ts` owns the size of the page (fit to page or width, or free zoom with the wheel, the buttons or Ctrl/Cmd with + and -; it takes Ctrl/Cmd+wheel and those keys from Tinymist, so that there is one zoom state; beyond the full width it uses Tinymist's own zoom steps); `bar.ts` shows page number, zoom and the fit buttons; `magnifier.ts` is the lens and `tools.ts` the button and the key Z that switch between pointer and magnifier; `jump.ts` turns Tinymist's jump on every click into Ctrl+click (links only lead to their target) and marks the text while Ctrl is held.
 
 ## Reading mode
 
