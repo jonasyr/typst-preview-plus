@@ -108,6 +108,35 @@ export const run = suite([
     await openText("paper.typ");
     await opened("paper.typ");
   }],
+  ["going to another text while the preview opens: the keys reach that text", async () => {
+    await configure({ openAutomatically: "all" });
+    await openText("paper.typ");
+    await visiblePreview();
+    await waitFor("the focus in the text", () => activeTab()?.label === "paper.typ");
+    // Within the 2 s in which the opening watches the focus, to notes.md in a third column (the preview is in the
+    // second). When the preview takes the focus once more after its content has loaded, it goes back to notes.md.
+    // Not provoked: a preview focused by the test instead would end that watch, if the preview had already taken the
+    // focus itself.
+    await command("vscode.open", fileUri("notes.md"), { preview: false, viewColumn: vscode.ViewColumn.Three });
+    await pause(2500);
+    assert.equal(activeTab()?.label, "notes.md");
+    const notes = vscode.workspace.textDocuments.find((doc) => doc.uri.toString() === fileUri("notes.md").toString())!;
+    assert.ok(await typingReaches(notes));
+  }],
+  ["reading asked for while a failing preview opens gives up soon", async () => {
+    await configure({ openAutomatically: "all" });
+    await setPreviewer("nobody.missing-previewer");
+    try {
+      await openText("paper.typ");
+      const asked = Date.now();
+      await command("typstPreviewPlus.read");
+      const seconds = (Date.now() - asked) / 1000;
+      assert.ok(seconds < 6, `reading waited ${seconds} s`);
+      await normalShown();
+    } finally {
+      await setPreviewer(undefined);
+    }
+  }],
   ["with a pattern only the fitting file opens its preview", async () => {
     await configure({
       openAutomatically: "pattern",

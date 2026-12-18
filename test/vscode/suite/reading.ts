@@ -236,6 +236,7 @@ export const run = suite([
     await readingShown();
     await command("workbench.action.toggleZenMode");
     await normalShown();
+    await pause(500); // a click right after the layout has changed may not focus the preview
     await focusPreview();
     await press("Shift+F11");
     await readingShown();

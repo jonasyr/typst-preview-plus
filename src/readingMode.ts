@@ -66,8 +66,8 @@ async function enterReading(): Promise<void> {
   returnTo = null;
   if (left) await restoreLayout(left.layout);
 
-  // An automatic opening may be under way: it would open a second preview, or move the focus meanwhile. Wait for it;
-  // then start from the text that has the focus, or else from the one where you asked.
+  // An automatic opening may be under way: it would open a second preview, or move the focus meanwhile. Wait for it
+  // (2 s at most); then start from the text that has the focus, or else from the one where you asked.
   const asked = inText();
   await openingsEnded();
   const from = inText() ?? asked;
@@ -98,7 +98,7 @@ function startReading(): Promise<void> {
 }
 
 async function stopReading(): Promise<void> {
-  await starting; // a start still running would enter Zen Mode after us
+  await starting?.catch(() => undefined); // a start still running would enter Zen Mode after us
   const before = returnTo;
   returnTo = null;
   // The text first, although it then stands in Zen Mode for a moment: the next steps focus whatever is active, and a
@@ -128,21 +128,33 @@ async function leaveOnJump(): Promise<void> {
   editor?.revealRange(editor.selection, vscode.TextEditorRevealType.InCenter);
 }
 
-function onTabsChanged(): void {
+/** Which tab is active, by column and label: a tab that only becomes dirty or saved keeps it. */
+const activeTabKey = (): string => {
+  const tab = activeTab();
+  return tab ? `${tab.group.viewColumn} ${tab.label}` : "";
+};
+let lastActive = "";
+
+function onTabsChanged(opened: number): void {
+  const active = activeTabKey();
+  const moved = active !== lastActive;
+  lastActive = active;
   if (!returnTo || starting) return;
   // The preview was closed, perhaps as the only tab: nothing is left to read, and Esc would no longer reach us.
   if (!anyPreviewTab()) void stopReading();
-  else void leaveOnJump();
+  // Only a tab opened or another tab active is a jump; a keystroke that makes a text dirty is none.
+  else if (opened || moved) void leaveOnJump();
 }
 
 export function registerReadingMode(context: vscode.ExtensionContext): void {
+  lastActive = activeTabKey();
   context.subscriptions.push(
     vscode.commands.registerCommand("typstPreviewPlus.read", startReading),
     vscode.commands.registerCommand("typstPreviewPlus.stopReading", stopReading),
     vscode.window.tabGroups.onDidChangeTabs(({ opened }) => {
       tabsOpened += opened.length;
-      onTabsChanged();
+      onTabsChanged(opened.length);
     }),
-    vscode.window.tabGroups.onDidChangeTabGroups(onTabsChanged),
+    vscode.window.tabGroups.onDidChangeTabGroups(() => onTabsChanged(0)),
   );
 }

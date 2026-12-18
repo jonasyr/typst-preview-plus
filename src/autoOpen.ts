@@ -7,6 +7,8 @@ import { activeTab, asOpening, hasPreviewTab, isPreview, pause, previewed, start
 
 /** Counts the openings: a newer one ends the care of an older one for the focus. */
 let openings = 0;
+/** The column of the text you were in last: the focus goes back there, which need not be the opened file. */
+let lastColumn: vscode.ViewColumn | undefined;
 
 const ORDINALS = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth"];
 
@@ -52,13 +54,15 @@ async function focusText(column: vscode.ViewColumn | undefined): Promise<void> {
 
 async function openPreview(editor: vscode.TextEditor | undefined): Promise<void> {
   if (!editor) return;
+  lastColumn = editor.viewColumn;
   const key = editor.document.uri.toString();
   if (!isWanted(editor.document) || previewed.has(key)) return;
   previewed.add(key); // at once: VS Code may report the same document twice in a row
   const opening = (openings += 1);
-  // Give the focus back, unless reading mode has started or another file is opening.
+  // Give the focus back, unless reading mode has started or another file is opening. Back to the text you were in
+  // last: if you have gone to another text meanwhile (one that opens no preview), the keys belong there.
   const mine = () => !isReading() && opening === openings;
-  const giveBack = () => focusText(editor.viewColumn);
+  const giveBack = () => focusText(lastColumn);
   try {
     const started = await asOpening(async () => {
       if (!(await inTextTab(editor.document)) || !mine()) {

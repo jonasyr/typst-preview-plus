@@ -23,15 +23,6 @@ export const anyPreviewTab = (): boolean => allTabs().some(isPreview);
 export const hasPreviewTab = (doc: vscode.TextDocument): boolean =>
   allTabs().some((tab) => isPreview(tab) && tab.label.startsWith(path.basename(doc.fileName)));
 
-/** VS Code reports a newly focused tab a little later than the command that focused it. */
-export async function previewFocused(): Promise<boolean> {
-  for (let i = 0; i < 200; i += 1) {
-    if (isPreview(activeTab())) return true;
-    await pause(50);
-  }
-  return false;
-}
-
 /** Runs a step of an automatic opening, so that reading mode can wait for it instead of opening a second preview. */
 export async function asOpening<T>(step: () => Promise<T>): Promise<T> {
   const running = step();
@@ -43,28 +34,55 @@ export async function asOpening<T>(step: () => Promise<T>): Promise<T> {
   }
 }
 
+/** Waits for the automatic openings under way, for a while: one that hangs must not block reading mode. */
 export async function openingsEnded(): Promise<void> {
-  await Promise.allSettled([...openings]);
+  await Promise.race([Promise.allSettled([...openings]), pause(2000)]);
+}
+
+/** When a start of a preview failed last, per document URI. */
+const failedAt = new Map<string, number>();
+
+/**
+ * Runs Tinymist's command and waits until a preview has the focus, which VS Code reports a little late. Tinymist shows
+ * its own message when a start fails and ends the command normally: no preview tab of the document 1 s after the
+ * command has ended is a failure. 10 s at most, also when the command hangs.
+ */
+async function previewShown(doc: vscode.TextDocument | undefined): Promise<boolean> {
+  let ended: number | undefined;
+  let failure: { error: unknown } | undefined;
+  void Promise.resolve(vscode.commands.executeCommand("typst-preview.preview")).then(
+    () => (ended = Date.now()),
+    (error: unknown) => (failure = { error }),
+  );
+  for (let i = 0; i < 200; i += 1) {
+    if (isPreview(activeTab())) return true;
+    if (failure) throw failure.error;
+    if (ended !== undefined && Date.now() - ended > 1000 && !(doc ? hasPreviewTab(doc) : anyPreviewTab())) return false;
+    await pause(50);
+  }
+  return false;
 }
 
 /**
  * Opens the preview of the active text, or brings it to the front, and tells whether a preview has the focus then.
- * Tinymist's command reports no failure: a start that leaves no preview tab is forgotten, so that the next one tries again.
+ * A start that leaves no preview tab is forgotten, so that the next one tries again; but not within 5 s, which would only
+ * repeat Tinymist's message and the wait.
  */
 export async function startPreview(doc: vscode.TextDocument | undefined): Promise<boolean> {
-  if (!doc) {
-    await vscode.commands.executeCommand("typst-preview.preview"); // Tinymist itself says that there is no text
-    return previewFocused();
-  }
+  if (!doc) return previewShown(undefined); // Tinymist itself says that there is no text
   const key = doc.uri.toString();
+  if (Date.now() - (failedAt.get(key) ?? 0) < 5000) return false;
   previewed.add(key);
-  try {
-    await vscode.commands.executeCommand("typst-preview.preview");
-    if (await previewFocused()) return true;
-    if (!hasPreviewTab(doc)) previewed.delete(key);
-    return false;
-  } catch (error) {
+  const failed = () => {
     previewed.delete(key);
+    failedAt.set(key, Date.now());
+  };
+  try {
+    if (await previewShown(doc)) return true;
+  } catch (error) {
+    failed();
     throw error;
   }
+  if (!hasPreviewTab(doc)) failed();
+  return false;
 }
