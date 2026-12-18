@@ -45,8 +45,12 @@ The release workflow (`.github/workflows/release.yml`) runs on a tag `vX.Y.Z`: i
 Once, before the first release:
 
 1. In the repository settings on GitHub, create the environment `publish` (Settings, Environments). The publish job runs in it, and trusted publishing is tied to its name.
-2. Visual Studio Marketplace: create the publisher `jonasyr` (the `publisher` in `package.json`) in the [publisher management page](https://marketplace.visualstudio.com/manage), and add a trusted publisher for GitHub Actions with this repository, the workflow `release.yml` and the environment `publish`.
-3. Open VSX: sign in at [open-vsx.org](https://open-vsx.org) with GitHub, sign the publisher agreement, create the namespace `jonasyr`, and add a trusted publisher for this repository, the workflow `release.yml` and the environment `publish`.
+2. Visual Studio Marketplace: create the publisher `jonasyr` (the `publisher` in `package.json`) in the [publisher management page](https://marketplace.visualstudio.com/manage). There, open the publisher, choose **Trusted Publishing**, **Create**, and enter repository owner `jonasyr`, repository `typst-preview-plus`, workflow `release.yml` and environment `publish`.
+3. Open VSX, which accepts trusted publishing only for an extension that already has a version:
+   1. Create an [Eclipse account](https://accounts.eclipse.org) with your GitHub user name in its GitHub field, sign in at [open-vsx.org](https://open-vsx.org) with GitHub, then on your profile page **Log in with Eclipse** and agree to the publisher agreement.
+   2. Create an [access token](https://open-vsx.org/user-settings/tokens), and with it the namespace: `npx ovsx create-namespace jonasyr -p <token>`.
+   3. Store the token as the secret `OVSX_PAT` of the environment `publish` (Settings, Environments, publish). The release workflow publishes with it while it exists.
+   4. After the first release: in [Trusted Publishers](https://open-vsx.org/user-settings/trusted-publishers), add GitHub Actions for the namespace `jonasyr` with user `jonasyr`, repository `typst-preview-plus`, workflow `release.yml` and environment `publish`. Then delete the secret and the token; later releases use trusted publishing.
 
 For every release:
 
