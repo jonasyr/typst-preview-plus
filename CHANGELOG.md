@@ -2,6 +2,16 @@
 
 All notable changes are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/); versions before 1.0.0 are published as pre-releases.
 
+## [Unreleased]
+
+### Changed
+
+- Clearer setting descriptions: the automatic opening by file name takes exact, case-sensitive names without wildcards, and the magnifier works after Z or its button.
+
+### Fixed
+
+- The German description of the Ctrl+click jump said the source was marked; it is the text under the mouse.
+
 ## [0.1.0] - 2026-12-18
 
 First release.

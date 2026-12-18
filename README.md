@@ -13,18 +13,18 @@ Typst Preview Plus gives the [Tinymist](https://github.com/Myriad-Dreamin/tinymi
 - [Tinymist](https://marketplace.visualstudio.com/items?itemName=myriad-dreamin.tinymist) 0.15.0 or newer (installed automatically as a dependency)
 - VS Code 1.97.0 or newer
 
-Tested on Linux. Windows and macOS are set up in CI but not yet proven.
+Tested on Linux and Windows in CI; macOS runs in CI with a known issue ([issue #1](https://github.com/jonasyr/typst-preview-plus/issues/1)).
 
 ## Features
 
-- **Reading mode.** Shift+F11 shows the preview alone over the whole window (VS Code's Zen Mode); Esc or Shift+F11 brings the text back, in the same layout as before.
+- **Reading mode.** The preview alone over the whole window (VS Code's Zen Mode), then back to the text in the same layout as before.
 - **Bar.** Page number, zoom and the fit buttons *Page* and *Width* at the bottom of the preview. It appears when you move the mouse and fades out.
-- **Zoom.** Ctrl (Cmd on macOS) + mouse wheel, Ctrl/Cmd with + and -, or the bar.
-- **Magnifier.** Press Z (or the bar button), then hold the left mouse button on the page to magnify the spot under the mouse.
-- **Jump to the source.** Ctrl+click (Cmd+click on macOS) on text in the preview jumps to the place in the source; the text is highlighted while Ctrl (Cmd) is held. (With `jump` set to `click`, every click jumps: that is Tinymist's own behaviour.)
-- **Automatic opening.** Optionally opens the preview next to a Typst file when you open it, for all files or for files that match a pattern. Off by default.
+- **Zoom.** With the mouse wheel, the keyboard or the bar.
+- **Magnifier.** Magnifies the spot under the mouse while you hold the left mouse button on the page.
+- **Jump to the source.** Ctrl+click (Cmd+click on macOS) on text in the preview jumps to the place in the source; the text is highlighted while Ctrl (Cmd) is held.
+- **Automatic opening.** Optionally opens the preview next to a Typst file when you open it, for all files or only for files with given names. Off by default.
 - **English and German**, following VS Code's display language.
-- No telemetry, no network access.
+- No telemetry, no network access. The built preview page is kept in VS Code's storage for this extension; copies not used for 30 days are removed.
 
 ## Settings
 
@@ -32,8 +32,8 @@ Settings marked with a star apply after you reload the window (VS Code offers to
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `typstPreviewPlus.openAutomatically` | `off` | When to open the preview by itself: `off`, `all` (every `.typ` file you open) or `pattern` (only files matching the two settings below). |
-| `typstPreviewPlus.openPattern.files` | `["main.typ"]` | File names that open the preview when `openAutomatically` is `pattern`. |
+| `typstPreviewPlus.openAutomatically` | `off` | When to open the preview by itself: `off`, `all` (every `.typ` file you open) or `pattern` (only files matching the two settings below). Only local files in a text tab of their own (not a diff); a preview you close stays closed until you open the file again. |
+| `typstPreviewPlus.openPattern.files` | `["main.typ"]` | File names that open the preview when `openAutomatically` is `pattern`: exact names, case-sensitive, without folders or wildcards. |
 | `typstPreviewPlus.openPattern.firstLine` | empty | Optional. The preview only opens when the first line of the file starts with this text; empty means any first line. |
 | `typstPreviewPlus.bar` * | `onMovement` | The bar: `onMovement` (appears on movement, scrolling and zooming), `always` or `off` (Ctrl+wheel zoom still works). |
 | `typstPreviewPlus.fit` * | `auto` | The size the preview starts with: `auto` (whole page in a wide window such as reading mode, otherwise the width), `page` or `width`. |
@@ -45,10 +45,11 @@ Settings marked with a star apply after you reload the window (VS Code offers to
 
 | Key | Action |
 |---|---|
-| Shift+F11 | Reading mode on (in a Typst text or in the preview); off again when it is on |
-| Esc | Leave reading mode (while the preview has the focus) |
+| Shift+F11 | Reading mode on (in a Typst text or in the preview); off again when it is on. Not while debugging, where Shift+F11 is Step Out |
+| Esc | Leave reading mode (while the preview has the focus); with the magnifier on, Esc first switches it off |
 | Ctrl/Cmd + mouse wheel, Ctrl/Cmd with + and - | Zoom |
 | Z | Magnifier on or off; then hold the left mouse button on the page |
+| Left/Right arrow, Page Up/Page Down | Previous or next page, while the whole page is shown |
 | Ctrl+click (Cmd+click on macOS) | Jump to the source |
 
 The commands *Typst Preview Plus: Reading Mode (Fullscreen Preview)* and *Stop Reading Mode* are also in the command palette and the editor title bar, so you can bind other keys to `typstPreviewPlus.read` and `typstPreviewPlus.stopReading`.
@@ -61,8 +62,7 @@ Set `tinymist.previewer` to `myriad-dreamin.tinymist`, or uninstall the extensio
 
 - Remote windows (SSH, WSL, containers) are untested.
 - In Restricted Mode (a folder you have not trusted) Tinymist uses its own preview page, without the additions of this extension.
-- With `tinymist.exportTarget` set to `html`, Tinymist uses its own preview page too, and says so in a warning: this extension only adds to the paged preview.
-- The page settings apply after reloading the window.
+- With `tinymist.exportTarget` set to `html`, Tinymist uses its own preview page too, and may say so in a warning: this extension only adds to the paged preview.
 - With automatic opening, a click into a just-opened preview within 2 seconds may bounce back to the text once.
 - A centred layout that you switched on before reading mode is off afterwards.
 - Very frequent edits right after zooming can make scrolling snap back; that is Tinymist's own scroll anchor.

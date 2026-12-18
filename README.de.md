@@ -13,18 +13,18 @@ Typst Preview Plus gibt der Vorschau von [Tinymist](https://github.com/Myriad-Dr
 - [Tinymist](https://marketplace.visualstudio.com/items?itemName=myriad-dreamin.tinymist) ab Version 0.15.0 (wird als Abhängigkeit automatisch installiert)
 - VS Code ab Version 1.97.0
 
-Getestet unter Linux. Windows und macOS sind in der CI eingerichtet, aber noch nicht erprobt.
+In der CI unter Linux und Windows getestet; macOS läuft in der CI mit einem bekannten Problem ([Issue #1](https://github.com/jonasyr/typst-preview-plus/issues/1)).
 
 ## Funktionen
 
-- **Lesemodus.** Umschalt+F11 zeigt die Vorschau allein über das ganze Fenster (Zen-Modus von VS Code); Esc oder Umschalt+F11 bringt den Text im vorherigen Layout zurück.
+- **Lesemodus.** Die Vorschau allein über das ganze Fenster (Zen-Modus von VS Code), danach zurück zum Text im vorherigen Layout.
 - **Leiste.** Seitenzahl, Zoom und die Anpassungen *Seite* (ganze Seite) und *Breite* am unteren Rand der Vorschau. Sie erscheint bei Mausbewegung und blendet sich wieder aus.
-- **Zoom.** Strg (Cmd unter macOS) + Mausrad, Strg/Cmd mit + und - oder über die Leiste.
-- **Lupe.** Z drücken (oder die Schaltfläche in der Leiste), dann die linke Maustaste auf der Seite gedrückt halten: Die Stelle unter der Maus wird vergrößert.
-- **Sprung in den Quelltext.** Strg+Klick (Cmd+Klick unter macOS) auf Text in der Vorschau springt an die Stelle im Quelltext; solange Strg (Cmd) gehalten wird, ist der Text markiert. (Mit `jump` auf `click` springt jeder Klick: das ist das eigene Verhalten von Tinymist.)
-- **Automatisches Öffnen.** Öffnet auf Wunsch die Vorschau zusammen mit einer Typst-Datei, für alle Dateien oder nur für Dateien, die zu einem Muster passen. Standardmäßig aus.
+- **Zoom.** Mit dem Mausrad, der Tastatur oder über die Leiste.
+- **Lupe.** Vergrößert die Stelle unter der Maus, solange die linke Maustaste auf der Seite gedrückt ist.
+- **Sprung in den Quelltext.** Strg+Klick (Cmd+Klick unter macOS) auf Text in der Vorschau springt an die Stelle im Quelltext; solange Strg (Cmd) gehalten wird, ist der Text markiert.
+- **Automatisches Öffnen.** Öffnet auf Wunsch die Vorschau zusammen mit einer Typst-Datei, für alle Dateien oder nur für Dateien mit bestimmten Namen. Standardmäßig aus.
 - **Englisch und Deutsch**, passend zur Anzeigesprache von VS Code.
-- Keine Telemetrie, kein Netzwerkzugriff.
+- Keine Telemetrie, kein Netzwerkzugriff. Die gebaute Vorschauseite liegt im Speicher von VS Code für diese Erweiterung; Kopien, die 30 Tage nicht benutzt wurden, werden entfernt.
 
 ## Einstellungen
 
@@ -32,8 +32,8 @@ Einstellungen mit Stern gelten erst nach einem Neuladen des Fensters (VS Code bi
 
 | Einstellung | Standard | Bedeutung |
 |---|---|---|
-| `typstPreviewPlus.openAutomatically` | `off` | Wann die Vorschau von selbst öffnet: `off`, `all` (jede geöffnete `.typ`-Datei) oder `pattern` (nur Dateien, die zu den beiden folgenden Einstellungen passen). |
-| `typstPreviewPlus.openPattern.files` | `["main.typ"]` | Dateinamen, die die Vorschau öffnen, wenn `openAutomatically` auf `pattern` steht. |
+| `typstPreviewPlus.openAutomatically` | `off` | Wann die Vorschau von selbst öffnet: `off`, `all` (jede geöffnete `.typ`-Datei) oder `pattern` (nur Dateien, die zu den beiden folgenden Einstellungen passen). Nur lokale Dateien in einem eigenen Text-Tab (kein Diff); eine geschlossene Vorschau bleibt zu, bis die Datei erneut geöffnet wird. |
+| `typstPreviewPlus.openPattern.files` | `["main.typ"]` | Dateinamen, die die Vorschau öffnen, wenn `openAutomatically` auf `pattern` steht: genaue Namen, Groß- und Kleinschreibung zählt, ohne Ordner oder Platzhalter. |
 | `typstPreviewPlus.openPattern.firstLine` | leer | Optional. Die Vorschau öffnet nur, wenn die erste Zeile der Datei mit diesem Text beginnt; leer heißt: beliebige erste Zeile. |
 | `typstPreviewPlus.bar` * | `onMovement` | Die Leiste: `onMovement` (erscheint bei Bewegung, Scrollen und Zoomen), `always` oder `off` (Zoomen mit Strg+Mausrad geht weiter). |
 | `typstPreviewPlus.fit` * | `auto` | Größe, mit der die Vorschau startet: `auto` (ganze Seite in einem breiten Fenster wie dem Lesemodus, sonst die Breite), `page` oder `width`. |
@@ -45,10 +45,11 @@ Einstellungen mit Stern gelten erst nach einem Neuladen des Fensters (VS Code bi
 
 | Taste | Aktion |
 |---|---|
-| Umschalt+F11 | Lesemodus an (in einem Typst-Text oder in der Vorschau); ist er an, wieder aus |
-| Esc | Lesemodus verlassen (solange die Vorschau den Fokus hat) |
+| Umschalt+F11 | Lesemodus an (in einem Typst-Text oder in der Vorschau); ist er an, wieder aus. Nicht beim Debuggen, wo Umschalt+F11 „Rücksprung“ ist |
+| Esc | Lesemodus verlassen (solange die Vorschau den Fokus hat); ist die Lupe an, schaltet Esc zuerst sie aus |
 | Strg/Cmd + Mausrad, Strg/Cmd mit + und - | Zoom |
 | Z | Lupe an oder aus; dann die linke Maustaste auf der Seite gedrückt halten |
+| Pfeil links/rechts, Bild auf/Bild ab | Vorige oder nächste Seite, solange die ganze Seite zu sehen ist |
 | Strg+Klick (Cmd+Klick unter macOS) | Sprung in den Quelltext |
 
 Die Befehle *Typst Preview Plus: Reading Mode (Fullscreen Preview)* und *Stop Reading Mode* stehen auch in der Befehlspalette und in der Titelleiste des Editors; `typstPreviewPlus.read` und `typstPreviewPlus.stopReading` lassen sich auch auf andere Tasten legen.
@@ -61,8 +62,7 @@ Die Befehle *Typst Preview Plus: Reading Mode (Fullscreen Preview)* und *Stop Re
 
 - Remote-Fenster (SSH, WSL, Container) sind nicht getestet.
 - Im eingeschränkten Modus (ein Ordner, dem nicht vertraut wird) nutzt Tinymist seine eigene Vorschauseite, ohne die Ergänzungen dieser Erweiterung.
-- Steht `tinymist.exportTarget` auf `html`, nutzt Tinymist ebenfalls seine eigene Vorschauseite und meldet das mit einer Warnung: Diese Erweiterung ergänzt nur die seitenweise Vorschau.
-- Die Seiteneinstellungen gelten erst nach dem Neuladen des Fensters.
+- Steht `tinymist.exportTarget` auf `html`, nutzt Tinymist ebenfalls seine eigene Vorschauseite und meldet das eventuell mit einer Warnung: Diese Erweiterung ergänzt nur die seitenweise Vorschau.
 - Beim automatischen Öffnen kann ein Klick in eine gerade geöffnete Vorschau innerhalb von 2 Sekunden einmal in den Text zurückspringen.
 - Ein zentriertes Layout, das vor dem Lesemodus eingeschaltet war, ist danach aus.
 - Sehr häufige Änderungen direkt nach dem Zoomen können das Scrollen zurückspringen lassen; das ist der eigene Scroll-Anker von Tinymist.
