@@ -8,6 +8,11 @@ import { isPreview } from "../../../src/tabs";
 
 interface Layout { groups: { size: number }[] }
 const layout = () => command<Layout>("vscode.getEditorLayout");
+const windowWidth = () => workbench.evaluate(() => innerWidth);
+
+/** The columns with the window width and the widths around them, to compare with the layout after reading. */
+interface Before extends Layout { window: number; parts: string }
+const layoutBefore = async (): Promise<Before> => ({ ...(await layout()), window: await windowWidth(), parts: await partWidths() });
 
 /** The widths around the editors, so that a layout that differs says what took the space. */
 async function partWidths(): Promise<string> {
@@ -15,7 +20,7 @@ async function partWidths(): Promise<string> {
     const part = workbench.locator(selector).first();
     return (await part.isVisible()) ? Math.round((await part.boundingBox())?.width ?? 0) : 0;
   };
-  const window = await workbench.evaluate(() => innerWidth);
+  const window = await windowWidth();
   const parts = await Promise.all([".part.activitybar", ".part.sidebar", ".part.auxiliarybar", ".part.editor"].map(width));
   return `window ${window}, activity bar ${parts[0]}, side bar ${parts[1]}, secondary side bar ${parts[2]}, editors ${parts[3]}`;
 }
@@ -34,26 +39,32 @@ async function focusInText(name: string): Promise<void> {
   assert.ok(await typingReaches(vscode.window.activeTextEditor!.document));
 }
 
-async function sameLayout(before: Layout, partsBefore = ""): Promise<void> {
-  const sizes = ({ groups }: Layout) => groups.map(({ size }) => size);
+/**
+ * The columns are as before. A window that changed its size meanwhile changes only the last column: without a window
+ * manager, as on CI servers, leaving the full screen of Zen Mode keeps the window at the width of the screen.
+ */
+async function sameLayout(before: Before): Promise<void> {
   await waitFor("the layout from before", async () => {
     const now = await layout();
-    const same = now.groups.length === before.groups.length &&
-      now.groups.every(({ size }, i) => Math.abs(size - before.groups[i]!.size) <= 2);
-    if (!same) throw new Error(`${sizes(now)} instead of ${sizes(before)} (now ${await partWidths()}; before ${partsBefore})`);
+    const expected = before.groups.map(({ size }) => size);
+    expected[expected.length - 1]! += (await windowWidth()) - before.window;
+    const same = now.groups.length === expected.length && now.groups.every(({ size }, i) => Math.abs(size - expected[i]!) <= 2);
+    if (!same) {
+      throw new Error(`${now.groups.map(({ size }) => size)} instead of ${expected} (now ${await partWidths()}; before ${before.parts})`);
+    }
     return true;
   }, 5000);
 }
 
 /** The text in the first column, its preview in the second, with widths that are not the default. */
-async function textAndPreview(name: string): Promise<Layout & { parts: string }> {
+async function textAndPreview(name: string): Promise<Before> {
   await openText(name);
   await openPreview();
   await command("vscode.setEditorLayout", { orientation: 0, groups: [{ size: 0.35 }, { size: 0.65 }] });
-  const set = await layout();
+  const set = await layoutBefore();
   assert.ok(set.groups[0]!.size < set.groups[1]!.size * 0.7, "the columns differ");
   await pause(500); // VS Code 1.97 loses the focus of a click into a preview that has only just appeared
-  return { ...set, parts: await partWidths() };
+  return set;
 }
 
 const press = (key: string) => workbench.keyboard.press(key);
@@ -88,7 +99,7 @@ async function readFromText(): Promise<void> {
   await readingShown();
   await press("Escape");
   await normalShown();
-  await sameLayout(before, before.parts);
+  await sameLayout(before);
   await focusInText("paper.typ");
 }
 
@@ -174,12 +185,12 @@ export const run = suite([
     await entry.scrollIntoViewIfNeeded();
     await pause(1500); // Tinymist draws again after scrolling
     const box = (await entry.boundingBox())!;
-    await workbench.keyboard.down("Control");
+    await workbench.keyboard.down("ControlOrMeta"); // Cmd on macOS, where Ctrl+click is the right click
     await workbench.mouse.move(box.x + box.width / 3 + 3, box.y + box.height / 2);
     await workbench.mouse.move(box.x + box.width / 3, box.y + box.height / 2);
     await workbench.mouse.down();
     await workbench.mouse.up();
-    await workbench.keyboard.up("Control");
+    await workbench.keyboard.up("ControlOrMeta");
     await waitFor("the text", () => activeTab()?.label === "tides.typ");
     await normalShown();
     const editor = vscode.window.activeTextEditor!;
@@ -201,7 +212,7 @@ export const run = suite([
     await waitFor("the preview of sizes.typ", () => activeTab()?.label.startsWith("sizes.typ"));
     await command("workbench.action.moveEditorToRightGroup");
     await waitFor("two visible previews", async () => (await visiblePreviews()).length === 2);
-    const before = await layout();
+    const before = await layoutBefore();
     for (const name of ["paper.typ", "sizes.typ"]) {
       await focusPreview(name);
       await press("Shift+F11");
@@ -218,7 +229,7 @@ export const run = suite([
       orientation: 0, groups: [{ size: 0.35 }, { size: 0.65, groups: [{ size: 0.5 }, { size: 0.5 }] }],
     });
     await waitFor("three groups", () => vscode.window.tabGroups.all.length === 3);
-    const before = await layout();
+    const before = await layoutBefore();
     await pause(500);
     await focusPreview();
     await press("Shift+F11");
