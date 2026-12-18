@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-Typst Preview Plus gibt der Vorschau von [Tinymist](https://github.com/Myriad-Dreamin/tinymist) für Typst-Dokumente eine angenehmere Seite: einen Lesemodus, eine Leiste mit Seitenzahl und Zoom, eine Lupe und Strg+Klick zum Sprung in den Quelltext. Alles andere (Kompilieren, Abgleich, Vorschau-Server) erledigt weiter Tinymist, ihr behaltet also dessen Updates und Verhalten.
+Typst Preview Plus gibt der Vorschau von [Tinymist](https://github.com/Myriad-Dreamin/tinymist) für Typst-Dokumente eine angenehmere Seite: einen Lesemodus, eine Leiste mit Seitenzahl und Zoom, eine Lupe und Strg+Klick zum Sprung in den Quelltext. Alles andere (Kompilieren, Abgleich, Vorschau-Server) erledigt weiter Tinymist; dessen Updates und Verhalten bleiben also erhalten.
 
 ![Typst Preview Plus: Vorschau neben dem Text, Zoom, Lesemodus, Lupe, Strg-Hervorhebung](images/demo.gif)
 
@@ -22,7 +22,7 @@ Getestet unter Linux. Windows und macOS sind in der CI eingerichtet, aber noch n
 - **Zoom.** Strg (Cmd unter macOS) + Mausrad oder über die Leiste.
 - **Lupe.** Z drücken (oder die Schaltfläche in der Leiste), dann die linke Maustaste auf der Seite gedrückt halten: Die Stelle unter der Maus wird vergrößert.
 - **Sprung in den Quelltext.** Strg+Klick auf Text in der Vorschau springt an die Stelle im Quelltext; solange Strg gehalten wird, ist der Text markiert. (Mit `jump` auf `click` springt jeder Klick: das ist das eigene Verhalten von Tinymist.)
-- **Automatisches Öffnen.** Öffnet auf Wunsch die Vorschau, sobald ihr eine Typst-Datei öffnet, für alle Dateien oder nur für Dateien, die zu einem Muster passen. Standardmäßig aus.
+- **Automatisches Öffnen.** Öffnet auf Wunsch die Vorschau zusammen mit einer Typst-Datei, für alle Dateien oder nur für Dateien, die zu einem Muster passen. Standardmäßig aus.
 - **Englisch und Deutsch**, passend zur Anzeigesprache von VS Code.
 - Keine Telemetrie, kein Netzwerkzugriff.
 
@@ -51,18 +51,18 @@ Einstellungen mit Stern gelten erst nach einem Neuladen des Fensters (VS Code bi
 | Z | Lupe an oder aus; dann die linke Maustaste auf der Seite gedrückt halten |
 | Strg + Klick | Sprung in den Quelltext |
 
-Die Befehle *Typst Preview Plus: Reading Mode (Fullscreen Preview)* und *Stop Reading Mode* stehen auch in der Befehlspalette und in der Titelleiste des Editors; für `typstPreviewPlus.read` und `typstPreviewPlus.stopReading` könnt ihr auch andere Tasten festlegen.
+Die Befehle *Typst Preview Plus: Reading Mode (Fullscreen Preview)* und *Stop Reading Mode* stehen auch in der Befehlspalette und in der Titelleiste des Editors; `typstPreviewPlus.read` und `typstPreviewPlus.stopReading` lassen sich auch auf andere Tasten legen.
 
 ## Zurück zur Vorschau von Tinymist
 
-Setzt `tinymist.previewer` auf `myriad-dreamin.tinymist` oder deinstalliert die Erweiterung. Ändert Tinymist seine Seite so, dass unsere nicht mehr passt, öffnet die Vorschau trotzdem: mit der eigenen Seite von Tinymist und einer Warnung, dass ein Update von Typst Preview Plus helfen kann.
+`tinymist.previewer` auf `myriad-dreamin.tinymist` setzen oder die Erweiterung deinstallieren. Ändert Tinymist seine Seite so, dass unsere nicht mehr passt, öffnet die Vorschau trotzdem: mit der eigenen Seite von Tinymist und einer Warnung, dass ein Update von Typst Preview Plus helfen kann.
 
 ## Bekannte Grenzen
 
 - Remote-Fenster (SSH, WSL, Container) sind nicht getestet.
 - Die Seiteneinstellungen gelten erst nach dem Neuladen des Fensters.
 - Beim automatischen Öffnen kann ein Klick in eine gerade geöffnete Vorschau innerhalb von 2 Sekunden einmal in den Text zurückspringen.
-- Ein zentriertes Layout, das ihr vor dem Lesemodus eingeschaltet habt, ist danach aus.
+- Ein zentriertes Layout, das vor dem Lesemodus eingeschaltet war, ist danach aus.
 - Sehr häufige Änderungen direkt nach dem Zoomen können das Scrollen zurückspringen lassen; das ist der eigene Scroll-Anker von Tinymist.
 - Die Geschwindigkeit auf schwachen Rechnern ist nicht getestet.
 
