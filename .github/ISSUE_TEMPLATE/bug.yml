@@ -1,0 +1,63 @@
+name: Bug report
+description: Something does not work as described in the README.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report. Please do not paste private documents; a small invented Typst file that shows the problem is best.
+  - type: input
+    id: vscode
+    attributes:
+      label: VS Code version
+      description: "Help > About, for example 1.97.0"
+    validations:
+      required: true
+  - type: input
+    id: tinymist
+    attributes:
+      label: Tinymist version
+      description: "In the Extensions view, for example 0.15.14"
+    validations:
+      required: true
+  - type: input
+    id: extension
+    attributes:
+      label: Typst Preview Plus version
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Linux, Windows, macOS, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does VS Code run?
+      options: [Local, "Remote (SSH)", "Remote (WSL)", "Remote (container)", Other]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Press ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: More
+      description: "Your typstPreviewPlus.* settings, a screenshot, or messages from Help > Toggle Developer Tools > Console."

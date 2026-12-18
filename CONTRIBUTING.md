@@ -1,0 +1,40 @@
+# Contributing
+
+Bug reports and pull requests are welcome. For a bug report, the issue form asks for the versions of VS Code, Tinymist and the extension. How the extension works: [docs/architecture.md](docs/architecture.md).
+
+## Setup
+
+You need Node.js 24 and VS Code with the Tinymist extension.
+
+```sh
+npm ci
+npm run build        # bundles dist/extension.js, dist/page.js and dist/page.css
+npm run watch        # the same, on every change
+```
+
+Press F5 in VS Code with this folder open to start an Extension Development Host, or build a package with `npm run package` and install the `.vsix`.
+
+## Checks
+
+| Command | What it does |
+|---|---|
+| `npm run check` | Type check (`tsc`) and lint (ESLint). Run it before every commit. |
+| `npm run test:unit` | Unit tests (Vitest) of the pure modules. |
+| `TINYMIST_BIN=/path/to/tinymist npm run test:page` | Playwright tests of the preview page against a real Tinymist 0.15 or newer. The binary is in the Tinymist extension folder (`out/tinymist`) or on the [releases page](https://github.com/Myriad-Dreamin/tinymist/releases). Needs `npx playwright install chromium` once. |
+| `npm run test:vscode` | Tests in a real VS Code with Tinymist, in a temporary folder; they touch neither your VS Code nor its settings. Downloads VS Code and Tinymist on first use. `VSCODE_VERSION`, `TINYMIST_VERSION` and `SUITE` (one suite) choose what runs. |
+
+`test:vscode` needs a display. On a Linux desktop it opens windows and takes the focus; `test/vscode/hidden-display.sh npm run test:vscode` runs it on an invisible display instead (needs `sway` and `wtype`). On a CI server use `xvfb-run -a npm run test:vscode`.
+
+CI runs all of this on Linux, Windows and macOS, and against the oldest supported VS Code and Tinymist (see `.github/workflows/ci.yml`).
+
+## Commits
+
+[Conventional Commits](https://www.conventionalcommits.org/): `type(scope): subject`, for example `fix(zoom): keep the spot after a redraw`. Types in use: `feat`, `fix`, `docs`, `test`, `ci`, `chore`, `refactor`. Write the subject in English, in the imperative, without a full stop. Add a line to [CHANGELOG.md](CHANGELOG.md) for changes that users notice.
+
+## Releases
+
+Bump `version` in `package.json`, date the section in `CHANGELOG.md`, and push a tag `vX.Y.Z`. The release workflow runs the checks, then publishes the same package to the Visual Studio Marketplace and Open VSX and creates the GitHub release. It uses trusted publishing (no tokens in the repository); the setup is described in the comments of `.github/workflows/release.yml`.
+
+## Text
+
+Say "Typst" with a capital T. Do not use the Typst logo or the letter "t" as a logo (see the [Typst brand rules](https://typst.app/legal/brand/)).
