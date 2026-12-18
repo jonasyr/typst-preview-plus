@@ -4,7 +4,7 @@ The extension does not draw a preview itself. Tinymist compiles the document, ru
 
 ## The previewer interface
 
-The extension sets `tinymist.previewer` to `jonasyr.typst-preview-plus` (a `configurationDefaults` entry in `package.json`). Tinymist then asks the exports of the extension for `providePreviewer()` (`src/extension.ts`), which returns `{ compatibleTinymistVersion: "*", isCompatible, htmlPath }`: the path of an HTML file that Tinymist serves as the preview page. `isCompatible()` always returns `true`, because at `false` Tinymist shows an error and opens no preview at all.
+The extension sets `tinymist.previewer` to `jonasyr.typst-preview-plus` (a `configurationDefaults` entry in `package.json`). Tinymist then asks the exports of the extension for `providePreviewer()` (`src/extension.ts`), which returns `{ compatibleTinymistVersion: "*", isCompatible, supportedTargets: ["paged"], htmlPath }`: the path of an HTML file that Tinymist serves as the preview page. `isCompatible()` always returns `true`, because at `false` Tinymist shows an error and opens no preview at all. `supportedTargets` keeps the page to the paged preview: with `"tinymist.exportTarget": "html"` Tinymist 0.15 falls back to its own page (with a warning) instead of handing our page HTML that it cannot show.
 
 ## Building the page
 

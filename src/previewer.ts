@@ -12,6 +12,11 @@ export interface Previewer {
   compatibleTinymistVersion: "*";
   /** Always true: at false Tinymist shows an error and opens no preview at all. */
   isCompatible(): true;
+  /**
+   * Only Tinymist's paged preview: for `"tinymist.exportTarget": "html"` Tinymist 0.15 keeps its own page. Older
+   * versions ignore it.
+   */
+  supportedTargets: ["paged"];
   htmlPath: string;
 }
 
@@ -79,7 +84,7 @@ export function createPreviewer(context: vscode.ExtensionContext): () => Promise
       throw error;
     });
     const htmlPath = await publishPage(context.globalStorageUri.fsPath, await html);
-    return { compatibleTinymistVersion: "*", isCompatible: () => true, htmlPath };
+    return { compatibleTinymistVersion: "*", isCompatible: () => true, supportedTargets: ["paged"], htmlPath };
   };
 }
 

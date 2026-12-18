@@ -31,6 +31,7 @@ const STARTS: Start[] = [
   { suite: "paths", folder: "Über uns & Test" },
   { suite: "changedPage", changedTinymist: true },
   { suite: "otherPreviewer", settings: { "tinymist.previewer": "myriad-dreamin.tinymist" } },
+  { suite: "htmlTarget", settings: { "tinymist.exportTarget": "html" } },
 ];
 
 const SETTINGS = {
