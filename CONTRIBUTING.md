@@ -1,6 +1,13 @@
 # Contributing
 
-Bug reports and pull requests are welcome. For a bug report, the issue form asks for the versions of VS Code, Tinymist and the extension. How the extension works: [docs/architecture.md](docs/architecture.md).
+Contributions are welcome, and you do not need to be a Typst or VS Code expert to make one:
+
+- **Bug reports:** the issue form asks for the versions of VS Code, Tinymist and the extension. A small invented Typst file that shows the problem helps most.
+- **Ideas:** open a feature request and describe what you want to do, not only the button you have in mind.
+- **Translations:** the German ones show what a language needs: `package.nls.de.json` for settings and commands, `l10n/bundle.l10n.de.json` for everything else. A new language is a copy of both with its language code in the name and every text translated. `test/unit/l10n.test.ts` checks for German that no text is missing; add the new language there the same way.
+- **Pull requests:** small fixes are welcome directly. For a bigger change, please open an issue first, so that nobody writes code that goes another way than the project. Every pull request runs the checks below on Linux, Windows and macOS.
+
+How the extension works: [docs/architecture.md](docs/architecture.md).
 
 ## Setup
 

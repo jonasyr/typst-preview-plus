@@ -68,6 +68,10 @@ Set `tinymist.previewer` to `myriad-dreamin.tinymist`, or uninstall the extensio
 - Very frequent edits right after zooming can make scrolling snap back; that is Tinymist's own scroll anchor.
 - Speed on weak computers is untested.
 
+## Contributing
+
+Contributions are welcome: bug reports, ideas, translations and pull requests. A small fix can go straight into a pull request; for a bigger change, please open an issue first so we can agree on the approach. [CONTRIBUTING.md](CONTRIBUTING.md) explains the setup, the tests and the conventions.
+
 ## More
 
 [Changelog](CHANGELOG.md) · [How it works](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · MIT license

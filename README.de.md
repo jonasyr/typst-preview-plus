@@ -68,6 +68,10 @@ Die Befehle *Typst Preview Plus: Reading Mode (Fullscreen Preview)* und *Stop Re
 - Sehr häufige Änderungen direkt nach dem Zoomen können das Scrollen zurückspringen lassen; das ist der eigene Scroll-Anker von Tinymist.
 - Die Geschwindigkeit auf schwachen Rechnern ist nicht getestet.
 
+## Mitmachen
+
+Beiträge sind willkommen: Fehlermeldungen, Ideen, Übersetzungen und Pull Requests. Eine kleine Korrektur kann direkt als Pull Request kommen; vor einer größeren Änderung bitte zuerst ein Issue öffnen, damit der Weg abgestimmt ist. [CONTRIBUTING.md](CONTRIBUTING.md) (englisch) beschreibt Einrichtung, Tests und Konventionen.
+
 ## Mehr
 
 [Changelog](CHANGELOG.md) (englisch) · [Funktionsweise](docs/architecture.md) (englisch) · [Mitmachen](CONTRIBUTING.md) (englisch) · MIT-Lizenz
