@@ -42,15 +42,15 @@ CI runs all of this on Linux, Windows and macOS, and against the oldest supporte
 
 The release workflow (`.github/workflows/release.yml`) runs on a tag `vX.Y.Z`: it runs the checks, packages the extension in a job without publishing rights, then publishes the same package to the Visual Studio Marketplace and Open VSX and creates the GitHub release with the section of the version from `CHANGELOG.md` as its notes. It uses trusted publishing, so no tokens are stored in the repository. A release that failed half-way can be run again: a version that is already in a registry is skipped.
 
-Once, before the first release:
+This was set up once for `jonasyr/typst-preview-plus` and needs nothing more. A fork that publishes under its own name repeats it:
 
-1. In the repository settings on GitHub, create the environment `publish` (Settings, Environments). The publish job runs in it, and trusted publishing is tied to its name.
-2. Visual Studio Marketplace: create the publisher `jonasyr` (the `publisher` in `package.json`) in the [publisher management page](https://marketplace.visualstudio.com/manage). There, open the publisher, choose **Trusted Publishing**, **Create**, and enter repository owner `jonasyr`, repository `typst-preview-plus`, workflow `release.yml` and environment `publish`.
+1. In the repository settings on GitHub, create the environment `publish` (Settings, Environments). The publish job runs in it, and trusted publishing is tied to its name. Adding yourself as a required reviewer makes every release wait for your approval.
+2. Visual Studio Marketplace: create a publisher (the `publisher` in `package.json`) in the [publisher management page](https://marketplace.visualstudio.com/manage). There, open the publisher, choose **Trusted Publishing**, **Create**, and enter the repository owner, the repository, workflow `release.yml` and environment `publish`.
 3. Open VSX, which accepts trusted publishing only for an extension that already has a version:
-   1. Create an [Eclipse account](https://accounts.eclipse.org) with your GitHub user name in its GitHub field, sign in at [open-vsx.org](https://open-vsx.org) with GitHub, then on your profile page **Log in with Eclipse** and agree to the publisher agreement.
-   2. Create an [access token](https://open-vsx.org/user-settings/tokens), and with it the namespace: `npx ovsx create-namespace jonasyr -p <token>`.
-   3. Store the token as the secret `OVSX_PAT` of the environment `publish` (Settings, Environments, publish). The release workflow publishes with it while it exists.
-   4. After the first release: in [Trusted Publishers](https://open-vsx.org/user-settings/trusted-publishers), add GitHub Actions for the namespace `jonasyr` with user `jonasyr`, repository `typst-preview-plus`, workflow `release.yml` and environment `publish`. Then delete the secret and the token; later releases use trusted publishing.
+   1. Sign in at [open-vsx.org](https://open-vsx.org) with GitHub. Create an [Eclipse account](https://accounts.eclipse.org) with email and password, link GitHub to it under Linked Accounts, then on the Open VSX profile page **Log in with Eclipse** and agree to the publisher agreement.
+   2. Create the namespace with **+** next to Namespaces in the Open VSX settings. If the same name is a Marketplace publisher, its extensions stay inactive until you **Claim Ownership** (a public issue at `EclipseFdn/open-vsx.org`; option 1, the publisher's extension names a repository you own).
+   3. Create an [access token](https://open-vsx.org/user-settings/tokens) restricted to the namespace and to publishing, and store it as the secret `OVSX_PAT` of the environment `publish`. The release workflow publishes with it while it exists.
+   4. After the first release: on the extension's page in the Open VSX settings, add a trusted publisher (GitHub) with the repository owner, the repository, workflow `release.yml` and environment `publish`. Then delete the secret and the token; later releases use trusted publishing.
 
 For every release:
 
