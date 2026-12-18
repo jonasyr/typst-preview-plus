@@ -19,6 +19,8 @@ interface Start {
   settings?: Record<string, unknown>;
   /** Run with a Tinymist whose preview page lacks an id that we need. */
   changedTinymist?: boolean;
+  /** Also put a copy of a fixture into a folder of this name in the workspace. */
+  folder?: string;
 }
 
 /** Every entry is a VS Code of its own, because Tinymist keeps its preview page for as long as the window lives. */
@@ -26,6 +28,7 @@ const STARTS: Start[] = [
   { suite: "page" },
   { suite: "opening" },
   { suite: "reading" },
+  { suite: "paths", folder: "Über uns & Test" },
   { suite: "changedPage", changedTinymist: true },
   { suite: "otherPreviewer", settings: { "tinymist.previewer": "myriad-dreamin.tinymist" } },
 ];
@@ -100,12 +103,16 @@ function changePage(tinymist: string): void {
   if (process.platform === "darwin") spawnSync("codesign", ["--force", "--sign", "-", binary]);
 }
 
-function writeWorkspace(folder: string): void {
+function writeWorkspace(folder: string, nested?: string): void {
   mkdirSync(folder);
   for (const name of ["paper.typ", "sizes.typ"]) cpSync(path.join(ROOT, "test/fixtures", name), path.join(folder, name));
   // Long enough that a place in the middle is outside the first screen; paragraph n stands in line 2n + 1.
   const paragraphs = Array.from({ length: 200 }, (_, i) => `Entry number ${i + 1} of the tide book.`);
   writeFileSync(path.join(folder, "tides.typ"), `#set text(font: "Libertinus Serif", size: 16pt)\n\n${paragraphs.join("\n\n")}\n`);
+  if (nested) {
+    mkdirSync(path.join(folder, nested));
+    cpSync(path.join(ROOT, "test/fixtures/paper.typ"), path.join(folder, nested, "paper.typ"));
+  }
   writeFileSync(path.join(folder, "notes.md"), "Not a Typst file.\n");
 }
 
@@ -126,7 +133,7 @@ async function runSuite(code: string, folder: string, start: Start): Promise<boo
   mkdirSync(logs, { recursive: true });
   writeFileSync(path.join(user, "User", "settings.json"), JSON.stringify({ ...SETTINGS, ...start.settings }));
   const workspace = path.join(base, "workspace");
-  writeWorkspace(workspace);
+  writeWorkspace(workspace, start.folder);
 
   let extensions = path.join(folder, "extensions");
   if (start.changedTinymist) {
