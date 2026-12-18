@@ -144,3 +144,58 @@ test("the zoom steps are those of Tinymist", async ({ openPage }) => {
   expect(tables.length).toBeGreaterThan(0);
   for (const table of tables) expect(table).toEqual(ZOOM_STEPS);
 });
+
+test("Cmd+wheel zooms like Ctrl+wheel", async ({ openPage }) => {
+  const { page } = await openPage("paper.typ", {}, { window: WINDOWS[1] });
+  const fitted = await shownSize(page);
+  await page.mouse.move(800, 400);
+  await page.keyboard.down("Meta");
+  await page.mouse.wheel(0, -120);
+  await page.keyboard.up("Meta");
+  await expect.poll(() => shownSize(page)).toBeGreaterThan(fitted);
+  await settled(page);
+  await expect(page.locator("#tpp-fit-page")).toHaveAttribute("aria-pressed", "false");
+});
+
+for (const key of ["Control+Equal", "Control+Minus"]) {
+  test(`after Tinymist's zoom key ${key} the buttons still fit the page`, async ({ openPage }) => {
+    const { page } = await openPage("paper.typ", {}, { window: WINDOWS[1] });
+    const fitted = await shownSize(page);
+    await page.mouse.click(800, 400); // the focus in the page
+    await page.keyboard.press(key);
+    await expect.poll(() => shownSize(page)).not.toBe(fitted);
+    await settled(page);
+    await expect(page.locator("#tpp-fit-page")).toHaveAttribute("aria-pressed", "false");
+
+    await clickInBar(page, "#tpp-fit-width");
+    await settled(page);
+    await expect(page.locator("#tpp-fit-width")).toHaveAttribute("aria-pressed", "true");
+    expect(await shownSize(page)).toBe(201); // 1600 px for 596 pt
+    const width = await page.evaluate(() => document.querySelector("svg.typst-doc")!.getBoundingClientRect().width);
+    expect(width).toBeCloseTo(1600, -1);
+
+    await clickInBar(page, "#tpp-fit-page");
+    await settled(page);
+    expect(await shownSize(page)).toBe(fitted);
+  });
+}
+
+test("without pages Ctrl+wheel and Ctrl+= are left to Tinymist", async ({ openPage }) => {
+  const { page } = await openPage("broken.typ", {}, { drawn: false });
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { sentToTinymist: string[] }).sentToTinymist.length))
+    .toBeGreaterThan(0); // connected
+  await page.evaluate(() => {
+    const heard: string[] = [];
+    Object.assign(window, { heardByTinymist: heard });
+    // Where Tinymist listens for its zoom.
+    document.body.addEventListener("wheel", (e) => { if (e.ctrlKey) heard.push("wheel"); });
+    document.body.addEventListener("keydown", (e) => { if (e.ctrlKey) heard.push(e.key); });
+  });
+  await page.mouse.click(300, 300);
+  await wheelZoom(page, "in");
+  await page.keyboard.press("Control+Equal");
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { heardByTinymist: string[] }).heardByTinymist))
+    .toEqual(["Control", "wheel", "Control", "="]);
+});

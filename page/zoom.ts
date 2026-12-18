@@ -27,6 +27,8 @@ const KEEP_MS = 800;
 const DRAW_MS = 1500;
 const WHEEL_STEP = 20;
 const PX_PER_LINE = 20;
+/** Keys that zoom together with Ctrl (Cmd on macOS), as in Tinymist and in browsers. */
+const ZOOM_KEYS: Partial<Record<string, 1 | -1>> = { "=": 1, "+": 1, "-": -1 };
 
 /** A running zoom: the wanted width of the document in px, and the point of the window that keeps its content. */
 interface Zooming {
@@ -212,7 +214,8 @@ export function startZoom(page: Tinymist, settings: PageSettings, signal: AbortS
   window.addEventListener("wheel", (e) => {
     if (!e.isTrusted) return; // our own step for Tinymist
     const pixels = e.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? e.deltaY : e.deltaY * PX_PER_LINE;
-    if (e.ctrlKey) { // instead of Tinymist, so that the buttons and the wheel share one state
+    if (e.ctrlKey || e.metaKey) { // instead of Tinymist, so that the buttons and the wheel share one state
+      if (!page.pages().length) return; // nothing to zoom: Tinymist may have a use for it
       e.preventDefault();
       e.stopImmediatePropagation();
       distance += pixels;
@@ -224,6 +227,15 @@ export function startZoom(page: Tinymist, settings: PageSettings, signal: AbortS
       scroller.scrollBy({ top: pixels });
     }
   }, { capture: true, passive: false, signal });
+
+  // Tinymist's own zoom keys, which it hears on the body: through our zoom, so that it keeps one state.
+  window.addEventListener("keydown", (e) => {
+    const direction = ZOOM_KEYS[e.key];
+    if (!direction || !(e.ctrlKey || e.metaKey) || e.altKey || !page.pages().length) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    zoom(direction);
+  }, { capture: true, signal });
 
   window.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || fitted() !== "page") return;
