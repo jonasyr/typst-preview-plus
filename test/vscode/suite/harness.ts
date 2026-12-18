@@ -147,7 +147,11 @@ export async function readingShown(): Promise<Preview> {
     }
     return preview;
   }, 10_000);
-  await waitFor("the focus in the preview", () => shown.frame.evaluate(() => document.hasFocus()), 10_000);
+  await waitFor("the focus in the preview", async () => {
+    if (await shown.frame.evaluate(() => document.hasFocus())) return true;
+    const workbenchFocus = await workbench.evaluate(() => `${document.hasFocus()} on ${document.activeElement?.className}`);
+    throw new Error(`window focused ${vscode.window.state.focused}, workbench focused ${workbenchFocus}`);
+  }, 10_000);
   return shown;
 }
 
