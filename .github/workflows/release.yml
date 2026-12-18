@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag such as v0.1.0 (it must match "version" in package.json) to publish.
+# Push a tag such as v0.1.0 (it must match "version" in package.json) to publish. One-time setup: CONTRIBUTING.md.
 on:
   push:
     tags: ["v*"]
@@ -13,17 +13,15 @@ jobs:
     name: Checks
     uses: ./.github/workflows/ci.yml
 
-  publish:
-    name: Package and publish
+  package:
+    name: Package
     needs: ci
     runs-on: ubuntu-latest
-    # Trusted publishing is tied to this environment's name, so create it with that name in the repository settings.
-    environment: publish
-    permissions:
-      contents: write # the GitHub release
-      id-token: write # the OIDC token for the two registries
+    # The only job that runs install scripts, so it gets no tokens beyond reading the repository.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
@@ -36,10 +34,41 @@ jobs:
       # The first releases are pre-releases (0.x); packaged once, the same file goes to both registries and the release.
       - name: Package
         run: npx vsce package --pre-release --out typst-preview-plus.vsix
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vsix
+          path: typst-preview-plus.vsix
+          if-no-files-found: error
+
+  publish:
+    name: Publish
+    needs: package
+    runs-on: ubuntu-latest
+    # Trusted publishing is tied to this environment's name, so create it with that name in the repository settings.
+    environment: publish
+    permissions:
+      contents: write # the GitHub release
+      id-token: write # the OIDC token for the two registries
+    env:
+      # Nothing that is installed here runs its own scripts: neither npm ci nor npx.
+      npm_config_ignore_scripts: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # vsce from the lockfile, with its checksums; publishing a finished package needs none of the install scripts.
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: vsix
+      # --skip-duplicate: a release that failed half-way can be run again.
       - name: Publish to the Visual Studio Marketplace
-        run: npx vsce publish --oidc --pre-release --packagePath typst-preview-plus.vsix
+        run: npx vsce publish --oidc --pre-release --skip-duplicate --packagePath typst-preview-plus.vsix
       - name: Publish to Open VSX
-        run: npx --yes ovsx@1.5.0 publish --trusted-publishing --pre-release --packagePath typst-preview-plus.vsix
+        run: npx --yes ovsx@1.5.0 publish --trusted-publishing --pre-release --skip-duplicate --packagePath typst-preview-plus.vsix
       - name: GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -47,4 +76,8 @@ jobs:
           version=${GITHUB_REF_NAME#v}
           # The notes are the section of this version in CHANGELOG.md.
           awk -v v="$version" '/^## \[/ { show = index($0, "[" v "]") } show' CHANGELOG.md > notes.md
-          gh release create "$GITHUB_REF_NAME" typst-preview-plus.vsix --prerelease --title "$GITHUB_REF_NAME" --notes-file notes.md
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" typst-preview-plus.vsix --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" typst-preview-plus.vsix --prerelease --title "$GITHUB_REF_NAME" --notes-file notes.md
+          fi
