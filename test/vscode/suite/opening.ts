@@ -1,12 +1,28 @@
 import assert from "node:assert/strict";
 import * as vscode from "vscode";
-import { activeTab, openText, pause, previewTabs, run as command, suite, typingReaches, visiblePreview, waitFor } from "./harness";
+import {
+  activeTab, fileUri, messages, normalShown, openText, pause, previewTabs, readingShown, run as command, suite, typingReaches,
+  visiblePreview, waitFor, workbench,
+} from "./harness";
 
 const configure = (values: Record<string, unknown>) =>
   Promise.all(Object.entries(values).map(([key, value]) =>
     vscode.workspace.getConfiguration("typstPreviewPlus").update(key, value, vscode.ConfigurationTarget.Global)));
 
+const setPreviewer = (value: string | undefined) =>
+  vscode.workspace.getConfiguration("tinymist").update("previewer", value, vscode.ConfigurationTarget.Global);
+
 const labels = () => previewTabs().map((tab) => tab.label);
+
+/** Reading mode stays as it is while the automatic opening looks after the focus, with one preview only. */
+async function readingOnce(): Promise<void> {
+  await readingShown();
+  await pause(2500); // the automatic opening watches the focus for 2 s
+  await readingShown();
+  assert.equal(previewTabs().length, 1);
+  await workbench.keyboard.press("Escape");
+  await normalShown();
+}
 
 /** The preview has come and VS Code has had the time to move the focus once more. */
 async function opened(name: string): Promise<void> {
@@ -41,6 +57,54 @@ export const run = suite([
 
     await command("workbench.action.closeAllEditors");
     await waitFor("the closed document", () => !vscode.workspace.textDocuments.some((doc) => doc.languageId === "typst"));
+    await openText("paper.typ");
+    await opened("paper.typ");
+  }],
+  ["Shift+F11 directly after opening the file reads once", async () => {
+    await configure({ openAutomatically: "all" });
+    await openText("paper.typ");
+    await workbench.keyboard.press("Shift+F11");
+    await readingOnce();
+  }],
+  ["Shift+F11 just after the automatic preview has appeared reads once", async () => {
+    await configure({ openAutomatically: "all" });
+    await openText("paper.typ");
+    await visiblePreview();
+    await waitFor("the focus in the text", () => activeTab()?.label === "paper.typ");
+    await pause(500);
+    await workbench.keyboard.press("Shift+F11");
+    await readingOnce();
+  }],
+  ["two files opened at once: the focus stays in the second", async () => {
+    await configure({ openAutomatically: "all" });
+    const options = { preview: true, viewColumn: vscode.ViewColumn.One };
+    await command("vscode.open", fileUri("paper.typ"), options);
+    await command("vscode.open", fileUri("sizes.typ"), options);
+    await pause(5000);
+    assert.equal(activeTab()?.label, "sizes.typ");
+    assert.equal(vscode.window.activeTextEditor?.document.uri.toString(), fileUri("sizes.typ").toString());
+  }],
+  ["a diff with a Typst file opens no preview and stays a diff", async () => {
+    await configure({ openAutomatically: "all" });
+    await command("vscode.diff", fileUri("sizes.typ"), fileUri("paper.typ"), "sizes ↔ paper");
+    await waitFor("the diff", () => activeTab()?.input instanceof vscode.TabInputTextDiff);
+    await pause(3000); // nothing to wait for: it must not happen
+    assert.deepEqual(labels(), []);
+    assert.ok(activeTab()?.input instanceof vscode.TabInputTextDiff, activeTab()?.label);
+  }],
+  ["a preview that failed to start is tried again when you come back to the file", async () => {
+    await configure({ openAutomatically: "all" });
+    await setPreviewer("nobody.missing-previewer");
+    try {
+      await openText("paper.typ");
+      await waitFor("Tinymist's error", async () => (await messages()).some((text) => text.includes("nobody.missing-previewer")));
+      await pause(11_000); // longer than the wait for the preview
+      assert.deepEqual(labels(), []);
+    } finally {
+      await setPreviewer(undefined);
+    }
+    await command("notifications.clearAll");
+    await openText("notes.md");
     await openText("paper.typ");
     await opened("paper.typ");
   }],

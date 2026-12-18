@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import * as vscode from "vscode";
 import {
-  activeTab, hasBar, normalShown, openPreview, openText, pause, previewTabs, readingShown, run as command, suite,
+  activeTab, fileUri, hasBar, normalShown, openPreview, openText, pause, previewTabs, readingShown, run as command, suite,
   typingReaches, visiblePreview, visiblePreviews, waitFor, workbench, type Preview,
 } from "./harness";
 import { isPreview } from "../../../src/tabs";
@@ -46,6 +46,7 @@ async function textAndPreview(name: string): Promise<Layout> {
 }
 
 const press = (key: string) => workbench.keyboard.press(key);
+const textsShown = () => workbench.locator(".monaco-editor .view-lines:visible").count();
 const focusText = () => command("workbench.action.focusFirstEditorGroup");
 
 /**
@@ -196,5 +197,79 @@ export const run = suite([
       await normalShown();
       await sameLayout(before);
     }
+  }],
+  ["three columns with the right one split: Esc from reading restores them and shows the text", async () => {
+    await openText("paper.typ");
+    await openPreview();
+    await command("vscode.setEditorLayout", {
+      orientation: 0, groups: [{ size: 0.35 }, { size: 0.65, groups: [{ size: 0.5 }, { size: 0.5 }] }],
+    });
+    await waitFor("three groups", () => vscode.window.tabGroups.all.length === 3);
+    const before = await layout();
+    await pause(500);
+    await focusPreview();
+    await press("Shift+F11");
+    await readingShown();
+    await press("Escape");
+    await normalShown();
+    await sameLayout(before);
+    await waitFor("the text in view", async () => (await textsShown()) >= 1, 5000);
+    assert.equal(vscode.window.tabGroups.all.length, 3);
+  }],
+  ["a preview maximized before reading is shown over the full width", async () => {
+    await textAndPreview("paper.typ");
+    await focusPreview();
+    await command("workbench.action.toggleMaximizeEditorGroup");
+    await waitFor("the maximized preview", async () => (await textsShown()) === 0, 5000);
+    await press("Shift+F11");
+    await readingShown();
+    await press("Escape");
+    await normalShown();
+    // Both columns again. Their widths are the ones VS Code reports for the maximized preview, not those from before.
+    await waitFor("the text in view", async () => (await textsShown()) === 1, 5000);
+    await visiblePreview();
+  }],
+  ["Zen Mode left with VS Code's own command, then reading again", async () => {
+    const before = await textAndPreview("paper.typ");
+    await focusPreview();
+    await press("Shift+F11");
+    await readingShown();
+    await command("workbench.action.toggleZenMode");
+    await normalShown();
+    await focusPreview();
+    await press("Shift+F11");
+    await readingShown();
+    await press("Escape");
+    await normalShown();
+    await sameLayout(before);
+  }],
+  ["reading from a diff returns to the diff", async () => {
+    await command("vscode.diff", fileUri("sizes.typ"), fileUri("paper.typ"), "sizes ↔ paper");
+    await waitFor("the diff", () => activeTab()?.input instanceof vscode.TabInputTextDiff);
+    await pause(500);
+    await press("Shift+F11");
+    await readingShown();
+    await press("Escape");
+    await normalShown();
+    await pause(1000);
+    assert.ok(activeTab()?.input instanceof vscode.TabInputTextDiff, activeTab()?.label);
+  }],
+  ["stopping while reading is still starting ends in the normal window", async () => {
+    await openText("paper.typ");
+    await Promise.all([command("typstPreviewPlus.read"), pause(100).then(() => command("typstPreviewPlus.stopReading"))]);
+    await normalShown();
+    await pause(1000);
+    await normalShown();
+  }],
+  ["closing the only tab while reading leaves Zen Mode", async () => {
+    await openText("paper.typ");
+    await openPreview();
+    await command("workbench.action.closeEditorsInOtherGroups");
+    await waitFor("one column", () => vscode.window.tabGroups.all.length === 1);
+    await press("Shift+F11");
+    await readingShown();
+    await command("workbench.action.closeActiveEditor");
+    await waitFor("no tabs", () => vscode.window.tabGroups.all.every((group) => !group.tabs.length));
+    await normalShown();
   }],
 ]);

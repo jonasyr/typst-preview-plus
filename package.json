@@ -35,6 +35,12 @@
       }
     ],
     "menus": {
+      "commandPalette": [
+        {
+          "command": "typstPreviewPlus.read",
+          "when": "!inZenMode"
+        }
+      ],
       "editor/title": [
         {
           "command": "typstPreviewPlus.read",
