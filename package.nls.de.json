@@ -6,8 +6,8 @@
   "setting.openAutomatically.description": "Wann die Vorschau automatisch geöffnet wird.",
   "setting.openAutomatically.off": "Die Vorschau nie automatisch öffnen.",
   "setting.openAutomatically.all": "Die Vorschau für jede geöffnete Typst-Datei öffnen.",
-  "setting.openAutomatically.pattern": "Die Vorschau nur für Dateien öffnen, die den Mustern unten entsprechen.",
-  "setting.openPattern.files.description": "Dateinamen, die die Vorschau automatisch öffnen, wenn „Open Automatically“ auf „pattern“ steht.",
+  "setting.openAutomatically.pattern": "Die Vorschau nur für Dateien mit den unten eingestellten Namen und der ersten Zeile öffnen.",
+  "setting.openPattern.files.description": "Dateinamen, die die Vorschau automatisch öffnen, wenn „Open Automatically“ auf „pattern“ steht. Genaue Namen, Groß- und Kleinschreibung zählt, ohne Ordner oder Platzhalter.",
   "setting.openPattern.firstLine.description": "Optional. Die Vorschau öffnet sich nur, wenn die erste Zeile der Datei mit diesem Text beginnt. Leer heißt: jede erste Zeile.",
   "setting.bar.description": "Leiste mit Seitenzahl und Zoom in der Vorschau. Gilt nach dem Neuladen des Fensters.",
   "setting.bar.onMovement": "Erscheint bei Mausbewegung, Scrollen und Zoomen und verschwindet wieder.",
@@ -18,9 +18,9 @@
   "setting.fit.page": "Immer die ganze Seite.",
   "setting.fit.width": "Immer die Breite des Fensters.",
   "setting.jump.description": "Sprung aus der Vorschau in den Quelltext. Links führen immer nur zu ihrem Ziel. Gilt nach dem Neuladen des Fensters.",
-  "setting.jump.ctrlClick": "Strg+Klick (Cmd+Klick unter macOS) springt zur Stelle im Quelltext; mit gedrückter Strg-Taste (Cmd) wird sie markiert.",
+  "setting.jump.ctrlClick": "Strg+Klick (Cmd+Klick unter macOS) springt zur Stelle im Quelltext; solange Strg (Cmd) gedrückt ist, wird der Text unter der Maus markiert.",
   "setting.jump.click": "Jeder Klick springt, der Text unter der Maus wird orange (Verhalten von Tinymist).",
   "setting.jump.off": "Kein Sprung.",
-  "setting.magnifier.description": "Lupen-Knopf in der Leiste (Taste Z). Eingeschaltet vergrößert die gedrückte linke Maustaste. Gilt nach dem Neuladen des Fensters.",
+  "setting.magnifier.description": "Lupen-Knopf in der Leiste und die Taste Z. Nach Z oder dem Knopf vergrößert die auf der Seite gedrückt gehaltene linke Maustaste. Gilt nach dem Neuladen des Fensters.",
   "setting.magnifierZoom.description": "Vergrößerung der Lupe. Gilt nach dem Neuladen des Fensters."
 }

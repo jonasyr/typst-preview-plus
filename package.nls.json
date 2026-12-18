@@ -6,8 +6,8 @@
   "setting.openAutomatically.description": "When to open the preview automatically.",
   "setting.openAutomatically.off": "Never open the preview automatically.",
   "setting.openAutomatically.all": "Open the preview for every Typst file you open.",
-  "setting.openAutomatically.pattern": "Open the preview only for files matching the pattern settings below.",
-  "setting.openPattern.files.description": "File names that open the preview automatically when 'Open Automatically' is set to 'pattern'.",
+  "setting.openAutomatically.pattern": "Open the preview only for files with the names and first line set below.",
+  "setting.openPattern.files.description": "File names that open the preview automatically when 'Open Automatically' is set to 'pattern'. Exact names, case-sensitive, without folders or wildcards.",
   "setting.openPattern.firstLine.description": "Optional. The preview only opens when the first line of the file starts with this text. Empty means any first line.",
   "setting.bar.description": "Bar with page number and zoom in the preview. Applies after reloading the window.",
   "setting.bar.onMovement": "Appears on mouse movement, scrolling and zooming, then fades out.",
@@ -21,6 +21,6 @@
   "setting.jump.ctrlClick": "Ctrl+click (Cmd+click on macOS) jumps to the place in the source; the text is highlighted while Ctrl (Cmd) is held.",
   "setting.jump.click": "Every click jumps and the text under the mouse turns orange (Tinymist's behaviour).",
   "setting.jump.off": "No jump.",
-  "setting.magnifier.description": "Magnifier button in the bar (key Z). When switched on, the pressed left mouse button magnifies. Applies after reloading the window.",
+  "setting.magnifier.description": "Magnifier button in the bar and the key Z. After Z or the button, holding the left mouse button on the page magnifies. Applies after reloading the window.",
   "setting.magnifierZoom.description": "Magnification of the magnifier. Applies after reloading the window."
 }
