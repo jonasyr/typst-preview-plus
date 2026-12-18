@@ -87,32 +87,6 @@ async function enterReading(): Promise<void> {
   if (vscode.workspace.getConfiguration("zenMode").get("centerLayout")) {
     await run("workbench.action.toggleCenteredLayout");
   }
-  await focusPreviewAgain();
-}
-
-/** Until the window has the focus of the system again, for 2 s at most. */
-function windowFocused(): Promise<void> {
-  if (vscode.window.state.focused) return Promise.resolve();
-  return new Promise((resolve) => {
-    const done = () => {
-      listener.dispose();
-      clearTimeout(timer);
-      resolve();
-    };
-    const listener = vscode.window.onDidChangeWindowState((state) => {
-      if (state.focused) done();
-    });
-    const timer = setTimeout(done, 2000);
-  });
-}
-
-/**
- * macOS animates into its own full screen, and the window loses the focus of the system meanwhile: a preview that
- * loads then is shown but gets no keys. So the preview is focused again once the window has the focus back.
- */
-async function focusPreviewAgain(): Promise<void> {
-  await windowFocused();
-  if (returnTo && isPreview(activeTab())) await run("workbench.action.focusActiveEditorGroup");
 }
 
 function startReading(): Promise<void> {

@@ -1,6 +1,7 @@
 import type { PageSettings } from "../src/settings";
 import type { TextKey } from "../src/textKeys";
 import { startBar } from "./bar";
+import { startFocus } from "./focus";
 import { startJump } from "./jump";
 import { startMagnifier } from "./magnifier";
 import { findPage, type Tinymist } from "./tinymist";
@@ -41,6 +42,7 @@ function startAll(page: Tinymist): void {
     : undefined;
   if (magnifier) start("tools", (signal) => startTools(magnifier, bar, texts, signal));
   start("jump", (signal) => startJump(page, settings, zoom, signal));
+  start("focus", startFocus);
 }
 
 const page = findPage();
