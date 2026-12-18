@@ -33,7 +33,19 @@ CI runs all of this on Linux, Windows and macOS, and against the oldest supporte
 
 ## Releases
 
-Bump `version` in `package.json`, date the section in `CHANGELOG.md`, and push a tag `vX.Y.Z`. The release workflow runs the checks, then publishes the same package to the Visual Studio Marketplace and Open VSX and creates the GitHub release. It uses trusted publishing (no tokens in the repository); the setup is described in the comments of `.github/workflows/release.yml`.
+The release workflow (`.github/workflows/release.yml`) runs on a tag `vX.Y.Z`: it runs the checks, packages the extension in a job without publishing rights, then publishes the same package to the Visual Studio Marketplace and Open VSX and creates the GitHub release with the section of the version from `CHANGELOG.md` as its notes. It uses trusted publishing, so no tokens are stored in the repository. A release that failed half-way can be run again: a version that is already in a registry is skipped.
+
+Once, before the first release:
+
+1. In the repository settings on GitHub, create the environment `publish` (Settings, Environments). The publish job runs in it, and trusted publishing is tied to its name.
+2. Visual Studio Marketplace: create the publisher `jonasyr` (the `publisher` in `package.json`) in the [publisher management page](https://marketplace.visualstudio.com/manage), and add a trusted publisher for GitHub Actions with this repository, the workflow `release.yml` and the environment `publish`.
+3. Open VSX: sign in at [open-vsx.org](https://open-vsx.org) with GitHub, sign the publisher agreement, create the namespace `jonasyr`, and add a trusted publisher for this repository, the workflow `release.yml` and the environment `publish`.
+
+For every release:
+
+1. Set `version` in `package.json` (and `npm install` to update `package-lock.json`).
+2. In `CHANGELOG.md`, change the heading of the version from `unreleased` to the date, for example `## [0.1.0] - 2027-01-15`. Everything under the heading goes into the release notes as it is.
+3. Commit, then push a tag that matches the version: `git tag v0.1.0 && git push origin v0.1.0`.
 
 ## Text
 
