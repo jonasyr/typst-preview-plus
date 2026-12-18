@@ -9,6 +9,17 @@ import { isPreview } from "../../../src/tabs";
 interface Layout { groups: { size: number }[] }
 const layout = () => command<Layout>("vscode.getEditorLayout");
 
+/** The widths around the editors, so that a layout that differs says what took the space. */
+async function partWidths(): Promise<string> {
+  const width = async (selector: string) => {
+    const part = workbench.locator(selector).first();
+    return (await part.isVisible()) ? Math.round((await part.boundingBox())?.width ?? 0) : 0;
+  };
+  const window = await workbench.evaluate(() => innerWidth);
+  const parts = await Promise.all([".part.activitybar", ".part.sidebar", ".part.auxiliarybar", ".part.editor"].map(width));
+  return `window ${window}, activity bar ${parts[0]}, side bar ${parts[1]}, secondary side bar ${parts[2]}, editors ${parts[3]}`;
+}
+
 /** Which document a preview shows: the first page of paper.typ is A4, the one of sizes.typ a small card. */
 const documentOf = async ({ frame }: Preview): Promise<string> => {
   const width = await frame.evaluate(() => Number(document.querySelector<SVGGElement>("g.typst-page")!.dataset.pageWidth));
@@ -23,26 +34,26 @@ async function focusInText(name: string): Promise<void> {
   assert.ok(await typingReaches(vscode.window.activeTextEditor!.document));
 }
 
-async function sameLayout(before: Layout): Promise<void> {
+async function sameLayout(before: Layout, partsBefore = ""): Promise<void> {
   const sizes = ({ groups }: Layout) => groups.map(({ size }) => size);
   await waitFor("the layout from before", async () => {
     const now = await layout();
     const same = now.groups.length === before.groups.length &&
       now.groups.every(({ size }, i) => Math.abs(size - before.groups[i]!.size) <= 2);
-    if (!same) throw new Error(`${sizes(now)} instead of ${sizes(before)}`);
+    if (!same) throw new Error(`${sizes(now)} instead of ${sizes(before)} (now ${await partWidths()}; before ${partsBefore})`);
     return true;
   }, 5000);
 }
 
 /** The text in the first column, its preview in the second, with widths that are not the default. */
-async function textAndPreview(name: string): Promise<Layout> {
+async function textAndPreview(name: string): Promise<Layout & { parts: string }> {
   await openText(name);
   await openPreview();
   await command("vscode.setEditorLayout", { orientation: 0, groups: [{ size: 0.35 }, { size: 0.65 }] });
   const set = await layout();
   assert.ok(set.groups[0]!.size < set.groups[1]!.size * 0.7, "the columns differ");
   await pause(500); // VS Code 1.97 loses the focus of a click into a preview that has only just appeared
-  return set;
+  return { ...set, parts: await partWidths() };
 }
 
 const press = (key: string) => workbench.keyboard.press(key);
@@ -56,7 +67,9 @@ const focusText = () => command("workbench.action.focusFirstEditorGroup");
 async function focusPreview(name = ""): Promise<void> {
   for (const preview of await visiblePreviews()) {
     if (name && (await documentOf(preview)) !== name) continue;
-    await preview.webview.click({ position: { x: 20, y: 300 } }); // beside the text, where Tinymist drags the page
+    // Beside the text, where Tinymist drags the page; within the preview also when it is low, as in a small window.
+    const { height } = (await preview.webview.boundingBox())!;
+    await preview.webview.click({ position: { x: 20, y: Math.min(300, height / 2) } });
     await waitFor("the focus in the preview", async () =>
       isPreview(activeTab()) && activeTab()!.label.startsWith(name) && preview.frame.evaluate(() => document.hasFocus()));
     return;
@@ -75,7 +88,7 @@ async function readFromText(): Promise<void> {
   await readingShown();
   await press("Escape");
   await normalShown();
-  await sameLayout(before);
+  await sameLayout(before, before.parts);
   await focusInText("paper.typ");
 }
 
