@@ -67,6 +67,7 @@ Die Befehle *Typst Preview Plus: Reading Mode (Fullscreen Preview)* und *Stop Re
 - Ein zentriertes Layout, das vor dem Lesemodus eingeschaltet war, ist danach aus.
 - Sehr häufige Änderungen direkt nach dem Zoomen können das Scrollen zurückspringen lassen; das ist der eigene Scroll-Anker von Tinymist.
 - Die Geschwindigkeit auf schwachen Rechnern ist nicht getestet.
+- Unter macOS braucht eine Vorschau, die der Lesemodus selbst öffnet, eventuell einen Klick, bevor Tasten wie Esc sie erreichen. Das zeigt sich auf den Mac-Testrechnern von GitHub; ob es auf einem echten Mac auftritt, ist offen ([Issue #1](https://github.com/jonasyr/typst-preview-plus/issues/1)).
 
 ## Mitmachen
 

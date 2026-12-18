@@ -32,7 +32,7 @@ Press F5 in VS Code with this folder open to start an Extension Development Host
 
 `test:vscode` needs a display. On a Linux desktop it opens windows and takes the focus; `test/vscode/hidden-display.sh npm run test:vscode` runs it on an invisible display instead (needs `sway` and `wtype`). On a CI server use `xvfb-run -a npm run test:vscode`.
 
-CI runs all of this on Linux, Windows and macOS, and against the oldest supported VS Code and Tinymist (see `.github/workflows/ci.yml`).
+CI runs all of this on Linux, Windows and macOS, and against the oldest supported VS Code and Tinymist (see `.github/workflows/ci.yml`). The macOS job reports its result but does not block a release until [issue #1](https://github.com/jonasyr/typst-preview-plus/issues/1) is solved.
 
 ## Commits
 

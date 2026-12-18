@@ -67,6 +67,7 @@ Set `tinymist.previewer` to `myriad-dreamin.tinymist`, or uninstall the extensio
 - A centred layout that you switched on before reading mode is off afterwards.
 - Very frequent edits right after zooming can make scrolling snap back; that is Tinymist's own scroll anchor.
 - Speed on weak computers is untested.
+- On macOS, a preview that reading mode opens itself may need one click before keys such as Esc reach it. This shows on GitHub's Mac test machines; whether it happens on a real Mac is open ([issue #1](https://github.com/jonasyr/typst-preview-plus/issues/1)).
 
 ## Contributing
 
