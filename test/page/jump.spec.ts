@@ -100,3 +100,34 @@ test("jump: click jumps on every click on text, but not on links", async ({ open
   await page.mouse.click(x, y);
   await expect.poll(() => jumps(page)).toHaveLength(1);
 });
+
+test("a stylesheet whose rules cannot be read does not switch the jump off", async ({ openPage, page: browserPage }) => {
+  const problems: string[] = [];
+  browserPage.on("console", (message) => { if (message.type() === "error") problems.push(message.text()); });
+  // As with a stylesheet from another origin, whose rules the browser does not show to the page.
+  const foreign = `{
+    const style = document.createElement("style");
+    style.textContent = ".foreign { color: red; }";
+    document.head.append(style);
+    Object.defineProperty(style.sheet, "cssRules", {
+      get() { throw new DOMException("Cannot access rules", "SecurityError"); },
+    });
+  }`;
+  const { page } = await openPage("paper.typ", {}, { before: foreign });
+  const { x, y } = await reveal(page, "text");
+  await page.mouse.click(x, y);
+  await settled(page);
+  expect(await jumps(page), "a plain click").toEqual([]);
+  await ctrlClick(page, x, y);
+  await expect.poll(() => jumps(page)).toHaveLength(1);
+  // Tinymist's colour under the mouse is gone all the same.
+  const hover = await page.evaluate(() => [...document.styleSheets].some((sheet) => {
+    try {
+      return [...sheet.cssRules].some((rule) => rule instanceof CSSStyleRule && rule.selectorText === ".typst-text:hover");
+    } catch {
+      return false;
+    }
+  }));
+  expect(hover).toBe(false);
+  expect(problems).toEqual([]);
+});

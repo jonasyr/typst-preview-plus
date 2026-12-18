@@ -184,8 +184,14 @@ export function findPage(): Tinymist | null {
     isOverview: () => container.classList.contains("content-preview"),
     removeHoverColour() {
       for (const sheet of document.styleSheets) {
-        for (let i = sheet.cssRules.length - 1; i >= 0; i -= 1) {
-          const rule = sheet.cssRules[i];
+        let rules: CSSRuleList;
+        try {
+          rules = sheet.cssRules;
+        } catch {
+          continue; // a stylesheet from another origin hides its rules; Tinymist's own are never such
+        }
+        for (let i = rules.length - 1; i >= 0; i -= 1) {
+          const rule = rules[i];
           if (rule instanceof CSSStyleRule && rule.selectorText === ".typst-text:hover") sheet.deleteRule(i);
         }
       }
