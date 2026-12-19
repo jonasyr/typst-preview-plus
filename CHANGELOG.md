@@ -4,6 +4,10 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Added
+
+- Ready for the "Reset Zoom" command proposed for Tinymist (Ctrl+0, Cmd+0 on macOS; not yet in a Tinymist release): it brings the page back to the `typstPreviewPlus.fit` setting and keeps the bar's zoom state right.
+
 ### Changed
 
 - Clearer setting descriptions: the automatic opening by file name takes exact, case-sensitive names without wildcards, and the magnifier works after Z or its button.

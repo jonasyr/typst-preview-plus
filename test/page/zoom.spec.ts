@@ -199,3 +199,19 @@ test("without pages Ctrl+wheel and Ctrl+= are left to Tinymist", async ({ openPa
     .poll(() => page.evaluate(() => (window as unknown as { heardByTinymist: string[] }).heardByTinymist))
     .toEqual(["Control", "wheel", "Control", "="]);
 });
+
+for (const fit of ["auto", "width"] as const) {
+  test(`Tinymist's "Reset Zoom" message goes back to the fit setting "${fit}"`, async ({ openPage }) => {
+    const { page } = await openPage("paper.typ", { fit }, { window: WINDOWS[1] });
+    const fitted = await shownSize(page);
+    const button = fit === "width" ? "#tpp-fit-width" : "#tpp-fit-page";
+    await zoomTo(page, fitted + 50);
+    await expect(page.locator(button)).toHaveAttribute("aria-pressed", "false");
+
+    // Sent by Tinymist's command typst-preview.resetZoom (Ctrl+0 / Cmd+0).
+    await page.evaluate(() => window.postMessage({ type: "resetZoom" }, "*"));
+    await settled(page);
+    await expect(page.locator(button)).toHaveAttribute("aria-pressed", "true");
+    expect(await shownSize(page)).toBe(fitted);
+  });
+}

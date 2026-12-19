@@ -237,6 +237,16 @@ export function startZoom(page: Tinymist, settings: PageSettings, signal: AbortS
     zoom(direction);
   }, { capture: true, signal });
 
+  // Tinymist's command "Reset Zoom" (Ctrl+0, Cmd+0 on macOS) sends this message to the page. We take it, so that
+  // our zoom keeps one state, and go back to the fit setting instead of Tinymist's full width.
+  window.addEventListener("message", (e) => {
+    if ((e.data as { type?: unknown } | null)?.type !== "resetZoom") return;
+    e.stopImmediatePropagation();
+    kept = null;
+    mode = settings.fit;
+    layout();
+  }, { capture: true, signal });
+
   window.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || fitted() !== "page") return;
     const forward = e.key === "ArrowRight" || e.key === "PageDown";
